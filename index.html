@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f4ed">
+  <meta name="description" content="Planeje as compras da família, registre ofertas verificadas e encontre mercados próximos.">
+  <title>Mesa & Mês — compras da família, sem susto</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="supabase-config.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Mesa & Mês, início">
+      <span class="brand-mark" aria-hidden="true">m<span>+</span></span>
+      <span>Mesa <b>&</b> Mês</span>
+    </a>
+    <nav aria-label="Navegação principal">
+      <a href="#familia">Sua família</a>
+      <a href="#planejamento">Planejamento</a>
+      <a href="#lojas">Lojas próximas</a>
+    </nav>
+    <button class="button button-quiet" id="clear-data" type="button">Apagar meus dados</button>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="status-dot"></span> SEU PLANEJAMENTO, COM PRIVACIDADE</p>
+        <h1>Mais clareza no carrinho.<br><span>Mais tranquilidade no mês.</span></h1>
+        <p class="hero-description">Um ponto de partida simples para planejar a alimentação da casa, aproveitar os benefícios e comparar ofertas perto de você.</p>
+        <a class="button button-light" href="#familia">Montar meu planejamento <span aria-hidden="true">↓</span></a>
+      </div>
+      <div class="hero-note">
+        <span class="note-icon" aria-hidden="true">✳</span>
+        <p><strong>Sem preços inventados.</strong><br>Você registra uma oferta com loja e data. Assim, sabe de onde veio cada valor.</p>
+      </div>
+      <span class="hero-orbit orbit-one" aria-hidden="true"></span>
+      <span class="hero-orbit orbit-two" aria-hidden="true"></span>
+    </section>
+
+    <section class="privacy-strip" aria-label="Privacidade">
+      <span aria-hidden="true">⌂</span>
+      <p><strong>Perfil familiar, renda e benefícios ficam neste aparelho.</strong> Preços e ofertas são públicos e podem ser compartilhados no banco do aplicativo. A busca de lojas consulta o OpenStreetMap apenas quando você solicitar; sua localização não é salva.</p>
+    </section>
+
+    <section class="section" id="familia">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">01 — PONTO DE PARTIDA</p>
+          <h2>Quem senta à mesa?</h2>
+        </div>
+        <p class="section-hint">Preencha só o que quiser. Esses dados ajudam a ajustar o planejamento.</p>
+      </div>
+      <div class="profile-layout">
+        <div class="panel family-panel">
+          <div class="panel-heading">
+            <div><h3>Pessoas da casa</h3><p>Usamos a idade apenas para dimensionar uma estimativa inicial.</p></div>
+            <span class="panel-icon" aria-hidden="true">♧</span>
+          </div>
+          <div id="members" class="members-list"></div>
+          <button class="button button-outline" id="add-member" type="button"><span aria-hidden="true">＋</span> Adicionar pessoa</button>
+          <p class="fine-print">Pesos usados apenas para estimar quantidades: até 11 anos = 0,55; 12–17 = 0,8; 18–59 = 1; 60+ = 0,9. Não são recomendações nutricionais.</p>
+        </div>
+        <div class="panel income-panel">
+          <div class="panel-heading">
+            <div><h3>Renda e benefícios</h3><p>Considere os valores mensais da família.</p></div>
+            <span class="panel-icon" aria-hidden="true">↗</span>
+          </div>
+          <label class="field-label" for="income">Renda bruta familiar <span class="optional">opcional</span></label>
+          <div class="money-input"><span>R$</span><input id="income" inputmode="decimal" type="text" placeholder="0,00"></div>
+          <label class="field-label" for="class-profile">Classe socioeconômica <span class="optional">autodeclarada</span></label>
+          <select id="class-profile">
+            <option value="">Prefiro não informar</option>
+            <option value="A">Classe A</option><option value="B">Classe B</option>
+            <option value="C">Classe C</option><option value="D">Classe D</option><option value="E">Classe E</option>
+          </select>
+          <p class="fine-print" id="class-note">A classe não é deduzida da renda. A renda entra apenas na comparação da verba; a classe autodeclarada não altera as quantidades automaticamente.</p>
+          <div class="benefit-grid">
+            <div><label class="field-label" for="food-benefit">Vale-alimentação / mês</label><div class="money-input"><span>R$</span><input id="food-benefit" inputmode="decimal" type="text" placeholder="0,00"></div></div>
+            <div><label class="field-label" for="meal-benefit">Vale-refeição / mês</label><div class="money-input"><span>R$</span><input id="meal-benefit" inputmode="decimal" type="text" placeholder="0,00"></div></div>
+          </div>
+          <label class="field-label" for="cash-budget">Dinheiro reservado para mercado / mês</label>
+          <div class="money-input"><span>R$</span><input id="cash-budget" inputmode="decimal" type="text" placeholder="0,00"></div>
+          <p class="fine-print">O vale-refeição costuma ser destinado a refeições prontas; por isso, não é somado ao orçamento de compras de mercado.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section plan-section" id="planejamento">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">02 — UM PLANO QUE CABE NA SUA ROTINA</p>
+          <h2>Seu ponto de partida para o mês</h2>
+        </div>
+        <div class="adult-equivalent"><span id="adult-equivalent">1,0</span><small>pessoas equivalentes<br>adultas</small></div>
+      </div>
+
+      <div class="summary-grid">
+        <article class="summary-card summary-primary">
+          <span class="summary-label">Verba para compras de mercado</span>
+          <strong id="available-budget">R$ 0,00</strong>
+          <small>Dinheiro reservado + vale-alimentação</small>
+        </article>
+        <article class="summary-card">
+          <span class="summary-label">Vale-refeição informado</span>
+          <strong id="meal-budget">R$ 0,00</strong>
+          <small>Mantido separado das compras</small>
+        </article>
+        <article class="summary-card">
+          <span class="summary-label">Ofertas registradas</span>
+          <strong id="known-total">R$ 0,00</strong>
+          <small id="known-caption">Nenhum preço informado ainda</small>
+        </article>
+        <article class="summary-card">
+          <span class="summary-label">Verba de mercado / renda bruta</span>
+          <strong id="budget-share">—</strong>
+          <small>Indicador simples, não é regra de orçamento</small>
+        </article>
+      </div>
+
+      <div class="list-heading">
+        <div><h3>Lista sugerida de compras</h3><p>Quantidades iniciais editáveis. Registre preços observados para estimar o total.</p></div>
+        <button class="button button-outline" id="reset-quantities" type="button">Restaurar quantidades iniciais</button>
+      </div>
+      <div class="table-wrap">
+        <table class="shopping-list-table">
+          <thead><tr><th>Tipo</th><th>Categoria</th><th>Item</th><th>Marca</th><th>Tamanho / embalagem</th><th>Quantidade / mês</th><th>Valor unitário</th><th>Loja e data da oferta</th><th>Total estimado</th><th>Observação</th><th>Pesquisar / registrar</th></tr></thead>
+          <tbody id="shopping-list"></tbody>
+        </table>
+      </div>
+      <p class="table-footnote">A lista inclui os 13 produtos da cesta básica do DIEESE para São Paulo, com quantidades mensais de referência por trabalhador ajustadas pela equivalência familiar do aplicativo. Os itens herdados de alimentação, higiene e limpeza aparecem como complementos e não fazem parte da composição oficial. Ajuste quantidades conforme hábitos e necessidades; itens sem preço vigente ficam sem valor e marcados “Não encontrado”. Preços em unidade incompatível não geram total estimado.</p>
+      <section class="price-source panel" aria-labelledby="tinti-heading">
+        <div class="price-source-heading">
+          <div>
+            <h3 id="tinti-heading">Buscar preços publicados pelo Tinti</h3>
+            <p>Consulte os encartes oficiais e considere os preços publicados, mesmo quando o prazo já terminou. O aplicativo mantém a validade visível e separa preços históricos do orçamento de ofertas vigentes.</p>
+          </div>
+          <button class="button button-green" id="search-tinti-prices" type="button">Buscar / atualizar Tinti</button>
+        </div>
+        <p class="store-status" id="tinti-status" role="status">Inicie a aplicação com <code>py -3 local_server.py</code> e toque em “Buscar / atualizar Tinti”.</p>
+        <div id="tinti-flyers" class="tinti-flyers" aria-live="polite"></div>
+        <div id="tinti-candidates" class="tinti-candidates" aria-live="polite"></div>
+        <div class="store-card-links tinti-source-links">
+          <a href="https://www.tintisuperatacado.com.br/#ofertas" target="_blank" rel="noopener noreferrer">Ofertas no site oficial ↗</a>
+          <a href="https://www.facebook.com/tintisuperatacado/" target="_blank" rel="noopener noreferrer">Facebook ↗</a>
+          <a href="https://www.instagram.com/tintisuperatacado/" target="_blank" rel="noopener noreferrer">Instagram ↗</a>
+        </div>
+        <details class="tinti-source-rules" open>
+          <summary>Regras de coleta por fonte</summary>
+          <div class="table-wrap source-rules-wrap">
+            <table class="source-rules-table">
+              <thead><tr><th>Fonte</th><th>Regra de negócio</th><th>Situação da integração</th></tr></thead>
+              <tbody>
+                <tr><td>Site / encartes</td><td>Considerar os preços dos encartes publicados, sem corte de 15 dias. Manter a validade e marcar vencidos como históricos; validade ilegível exige conferência.</td><td>Ativo: lista oficial, OCR local e revisão.</td></tr>
+                <tr><td>Instagram</td><td>Aceitar somente postagens com data comprovada há menos de 15 dias (hoje até 14 dias atrás); extrair texto/imagem, produto, marca, tamanho, preço e validade.</td><td>Pendente: a página pública não oferece feed estável para coleta automática.</td></tr>
+                <tr><td>Facebook</td><td>Mesma janela, menor que 15 dias; guardar link e data da publicação junto com cada preço.</td><td>Pendente: precisa de feed/API oficial ou outra forma autorizada de acesso.</td></tr>
+                <tr><td>App Android</td><td>Pesquisar os três primeiros caracteres de cada item da lista familiar e revisar descrição, marca, embalagem, preço e validade.</td><td>Pendente: confirmar o app correto e obter API/exportação autorizada. Senhas não são usadas nem armazenadas.</td></tr>
+                <tr><td>WhatsApp</td><td>Registrar a mensagem de origem e só considerar ofertas cuja validade ainda esteja vigente.</td><td>Pendente: convite não autoriza coleta; requer consentimento do grupo e uma forma oficial/permitida de exportação.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+        <p class="fine-print">A tabela separa item/descrição, marca, tamanho, valor, data do arquivo, validade, confiança do OCR e fonte. Campos não identificados ficam em branco; a data do arquivo é apenas uma referência, não uma confirmação independente da publicação. Encartes vencidos podem ser adicionados ao histórico, mas não alteram o orçamento vigente.</p>
+        <p class="fine-print">Para Instagram e Facebook, a regra de negócio é aceitar publicações com data comprovada há menos de 15 dias (hoje até 14 dias atrás). Nesta consulta, as páginas públicas não forneceram um feed estável com data, texto e imagens para coleta automática; os links permanecem disponíveis, mas não há extração automática dessas redes.</p>
+        <p class="fine-print">O app Android requer acesso autenticado e a <a href="https://play.google.com/store/apps/details?id=br.com.hrtech.hrcrm.tintiatacarejo" target="_blank" rel="noopener noreferrer">listagem consultada ↗</a> exibe a marca “Clube Saito”, sem documentar API pública de preços. Não armazene nem compartilhe sua senha no Mesa &amp; Mês. A integração depende da confirmação do app correto e de uma API/exportação autorizada da Tinti/HR Tech. O convite do WhatsApp não habilita leitura automática do grupo; a coleta exige participação e autorização dos administradores e membros. O aplicativo não acessa conteúdo privado nem contorna login.</p>
+        <p class="table-footnote">O OCR e a revisão acontecem no navegador. Nenhum dado da família é enviado para o Tinti ou para o serviço de OCR; a biblioteca e o modelo de português são baixados de CDNs públicos.</p>
+      </section>
+      <section class="price-source panel" aria-labelledby="fonseca-heading">
+        <div class="price-source-heading">
+          <div>
+            <h3 id="fonseca-heading">Preços públicos do Supermercado Fonseca</h3>
+            <p>Consulta ao catálogo online em 27/11/2026. Os valores aparecem no comparativo com a embalagem original e o preço normalizado para a unidade da lista familiar.</p>
+          </div>
+          <a class="button button-outline" href="https://www.supermercadosfonseca.com.br/" target="_blank" rel="noopener noreferrer">Abrir site oficial ↗</a>
+        </div>
+        <p class="fine-print">Snapshot manual, não é uma atualização automática. O site informa que preços e condições online são exclusivos para internet, válidos durante o dia e sujeitos a alteração e disponibilidade. Itens sem preço público confirmado permanecem em branco; confirme o preço e o estoque no site antes da compra.</p>
+      </section>
+      <section class="price-source panel" aria-labelledby="solar-heading">
+        <div class="price-source-heading">
+          <div>
+            <h3 id="solar-heading">Encarte do Solar — São José do Rio Pardo</h3>
+            <p>Consulta à opção regional “Santa Rosa de Viterbo e São José do Rio Pardo” do <a href="https://solarsupermercados.com.br/" target="_blank" rel="noopener noreferrer">site oficial ↗</a>. Snapshot de ofertas do encarte Black Friday, válido de 27 a 29/11/2026, ou enquanto durarem os estoques.</p>
+          </div>
+          <a class="button button-outline" href="https://solarsupermercados.com.br/wp-content/uploads/2026/11/BLACK-FRIDAY-27-A-29-NOV.pdf" target="_blank" rel="noopener noreferrer">Abrir encarte oficial ↗</a>
+        </div>
+        <p class="fine-print">Os preços anunciados no encarte são indicados como válidos para toda a rede. Referência local: Loja 5, Rua Dr. Neje Farah, 333 — Bela Vista, São José do Rio Pardo. Snapshot transcrito manualmente do material público, não é uma atualização automática; confira encarte, estoque e condições antes da compra.</p>
+        <p class="fine-print">O comparativo normaliza produtos embalados para kg quando a embalagem e o preço total estão explícitos. Itens sem correspondência verificável, como ovos e leite, permanecem sem preço; produtos não equivalentes não são comparados.</p>
+      </section>
+      <section class="price-source panel" aria-labelledby="pierim-heading">
+        <div class="price-source-heading">
+          <div>
+            <h3 id="pierim-heading">Catálogo online do Pierim — São José do Rio Pardo</h3>
+            <p>Consulta ao <a href="https://saojose.pierimonline.com.br/home" target="_blank" rel="noopener noreferrer">Pierim Online ↗</a> em 27/11/2026, com preços e embalagens observados nos produtos do catálogo.</p>
+          </div>
+          <a class="button button-outline" href="https://saojose.pierimonline.com.br/home" target="_blank" rel="noopener noreferrer">Abrir Pierim Online ↗</a>
+        </div>
+        <p class="fine-print">Snapshot manual, não é uma atualização automática. Os preços consultados ficam marcados até o fim do dia da consulta por poderem mudar; a promoção do feijão carioca de 2 kg tinha contador de validade até 30/11/2026. A unidade da tabela é normalizada (kg, litro ou dúzia) quando a embalagem permite. Confirme preço, estoque e condições no site antes da compra.</p>
+        <p class="fine-print">Produtos sem correspondência confirmada no catálogo permanecem em branco. O item Limpol indisponível não foi incluído; preços do Pierim Online são referências de catálogo, não garantia de disponibilidade na loja física.</p>
+      </section>
+      <section class="cloud-panel panel" aria-labelledby="cloud-heading">
+        <div class="price-source-heading">
+          <div>
+            <h3 id="cloud-heading">Banco compartilhado de ofertas</h3>
+            <p>Qualquer visitante pode consultar os preços públicos. Somente a conta administradora autorizada pode publicar registros. O banco não recebe idades, renda, benefícios, perfil familiar ou localização.</p>
+          </div>
+        </div>
+        <p id="cloud-status" class="store-status" role="status">Conectando ao banco compartilhado…</p>
+        <form id="cloud-login-form" class="cloud-login-form">
+          <label class="field-label" for="cloud-email">E-mail do administrador</label>
+          <input id="cloud-email" class="dialog-text-input" type="email" autocomplete="username" required>
+          <label class="field-label" for="cloud-password">Senha</label>
+          <input id="cloud-password" class="dialog-text-input" type="password" autocomplete="current-password" required>
+          <div class="cloud-actions">
+            <button id="cloud-login" class="button button-dark" type="submit">Entrar para publicar</button>
+            <button id="cloud-logout" class="button button-outline" type="button" hidden>Sair</button>
+            <button id="cloud-refresh" class="button button-outline" type="button" disabled>Atualizar preços</button>
+            <button id="cloud-sync-local" class="button button-green" type="button" disabled>Publicar ofertas deste aparelho</button>
+          </div>
+        </form>
+        <p class="fine-print">A senha é enviada diretamente à autenticação do Supabase e não é salva pelo Mesa &amp; Mês. O perfil familiar permanece no navegador. “Apagar meus dados” também não remove preços públicos do banco.</p>
+      </section>
+      <div class="comparison-heading">
+        <div><h3>Comparativo por estabelecimento</h3><p>Todos os itens sugeridos continuam na tabela. Célula vazia significa que ainda não foi localizado um preço confirmado para aquele estabelecimento.</p></div>
+      </div>
+      <div class="table-wrap">
+        <table class="price-matrix">
+          <thead id="price-matrix-head"></thead>
+          <tbody id="price-matrix-body"></tbody>
+        </table>
+      </div>
+      <p class="table-footnote">A tabela mostra a cotação mais recente por item e estabelecimento. Preços de encartes vencidos e snapshots online após sua validade aparecem marcados como históricos e não entram no orçamento vigente. Os estabelecimentos sem preço publicado ou confirmado permanecem com o valor em branco; não há estimativas de preço. Quando a unidade do preço da fonte difere da referência mensal, a cotação exibe sua unidade original e não gera total estimado.</p>
+      <div id="offer-comparison" class="offer-comparison" aria-live="polite"></div>
+      <div class="budget-callout" id="budget-callout" aria-live="polite"></div>
+    </section>
+
+    <section class="section stores-section" id="lojas">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">03 — PESQUISE PERTO DE VOCÊ</p>
+          <h2>Encontre mercados e compare</h2>
+        </div>
+        <p class="section-hint">Lojas vêm do OpenStreetMap; a listagem pode estar incompleta ou desatualizada.</p>
+      </div>
+      <div class="store-search panel">
+        <div class="store-search-intro">
+          <span class="panel-icon" aria-hidden="true">⌖</span>
+          <div><h3>Buscar estabelecimentos próximos</h3><p>Compartilhamos sua posição com o serviço público OpenStreetMap só ao tocar em buscar. Os preços são coletados por fonte: catálogos online do Fonseca e do Pierim e encartes do Tinti e do Solar.</p></div>
+        </div>
+        <div class="location-controls">
+          <button class="button button-green" id="locate-me" type="button">⌖ Usar minha localização</button>
+          <div class="coordinate-input"><label for="latitude">Latitude</label><input id="latitude" inputmode="decimal" type="text" value="-21.7118854"></div>
+          <div class="coordinate-input"><label for="longitude">Longitude</label><input id="longitude" inputmode="decimal" type="text" value="-46.8284162"></div>
+          <label class="radius-control" for="radius"><span>Raio</span><select id="radius"><option value="5">5 km</option><option value="10">10 km</option><option value="20">20 km</option><option value="40" selected>40 km</option></select></label>
+          <button class="button button-dark" id="search-stores" type="button">Buscar lojas</button>
+        </div>
+        <p class="store-status" id="store-status" role="status">Centro predefinido em São Sebastião da Grama (SP), com raio de 40 km. Ajuste o ponto ou toque em “Buscar lojas”.</p>
+      </div>
+      <div class="map-reference-heading">
+        <div>
+          <p class="eyebrow">REFERÊNCIAS DA PESQUISA</p>
+          <h3>Estabelecimentos encontrados na região</h3>
+          <p>Centro: São Sebastião da Grama (SP), conforme as coordenadas do município. A lista combina registros do OpenStreetMap e pesquisas por categoria no Google Maps; distâncias em linha reta.</p>
+        </div>
+        <a class="button button-outline" href="https://www.google.com/maps/search/supermercado/@-21.7118854,-46.8284162,9z" target="_blank" rel="noopener noreferrer">Abrir Google Maps ↗</a>
+      </div>
+      <div id="map-reference-results" class="store-results" aria-live="polite"></div>
+      <p class="table-footnote">Consulta em 27/11/2026: a pré-lista reúne 32 referências dentro de 40 km: 23 registros de supermercados do OpenStreetMap (três sem nome cadastrado) e nove pesquisas por supermercados e mercearias no Google Maps. Farmácias e perfumarias foram excluídas. Não é um inventário completo: cadastros podem estar ausentes, duplicados ou desatualizados. Confirme endereço e funcionamento antes de ir. Dados © colaboradores do OpenStreetMap, sob licença ODbL.</p>
+      <div id="store-results" class="store-results" aria-live="polite"></div>
+      <div class="search-tip"><span aria-hidden="true">✳</span><p><strong>Dica para comparar com segurança:</strong> confirme preço, unidade (kg, litro ou embalagem), validade da oferta e disponibilidade diretamente no site ou na loja. Redes sociais e encartes podem mudar sem aviso. Use “Pesquisar” ao lado de um produto ou “Buscar ofertas” em uma loja para abrir uma busca externa — nenhum valor é preenchido automaticamente.</p></div>
+    </section>
+
+    <section class="sources-section">
+      <div><p class="eyebrow">DE ONDE VÊM AS REFERÊNCIAS?</p><h2>Transparência antes de tudo.</h2><p>A aplicação não afirma que sua lista representa o consumo médio de uma família brasileira. Estes materiais ajudam a contextualizar o planejamento:</p></div>
+      <ul class="source-list">
+        <li><a href="https://www.ibge.gov.br/estatisticas/sociais/saude/24786-pesquisa-de-orcamentos-familiares-2.html" target="_blank" rel="noopener noreferrer">IBGE — Pesquisa de Orçamentos Familiares (POF) ↗</a><span>Dados e metodologia sobre despesas e consumo das famílias.</span></li>
+        <li><a href="https://www.gov.br/saude/pt-br/assuntos/saude-brasil/publicacoes-para-promocao-a-saude/guia-alimentar-para-a-populacao-brasileira" target="_blank" rel="noopener noreferrer">Ministério da Saúde — Guia Alimentar ↗</a><span>Referência pública para escolhas alimentares; não substitui orientação profissional.</span></li>
+        <li><a href="https://www.dieese.org.br/cesta/" target="_blank" rel="noopener noreferrer">DIEESE — Pesquisa Nacional da Cesta Básica ↗</a><span>Pesquisa por cidade e produto; a lista usa a composição de 13 itens para São Paulo, não preços de uma loja específica.</span></li>
+        <li><a href="https://www.dieese.org.br/metodologia/metodologiaCestaBasica2016.pdf" target="_blank" rel="noopener noreferrer">DIEESE — Metodologia da cesta básica ↗</a><span>Referência de composição e quantidades da cesta por região.</span></li>
+        <li><a href="https://www.abep.org/criterio-brasil" target="_blank" rel="noopener noreferrer">ABEP — Critério Brasil ↗</a><span>Referência de classificação socioeconômica; a aplicação não infere a classe pela renda.</span></li>
+        <li><a href="https://www.google.com/maps/search/supermercado/@-21.7118854,-46.8284162,9z" target="_blank" rel="noopener noreferrer">Google Maps — região de São Sebastião da Grama ↗</a><span>Pesquisas por supermercados, mercados e mercearias usadas para complementar estabelecimentos locais.</span></li>
+        <li><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap — dados e atribuição ↗</a><span>Dados © colaboradores do OpenStreetMap. Cadastro comunitário; cobertura e atualidade variam por região.</span></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    <a class="brand brand-footer" href="#"><span class="brand-mark" aria-hidden="true">m<span>+</span></span><span>Mesa <b>&</b> Mês</span></a>
+    <p>Feito para ajudar a planejar, não para substituir sua decisão.</p>
+    <span>Sem custo inicial · Perfil familiar privado · Ofertas públicas compartilhadas</span>
+  </footer>
+
+  <dialog id="offer-dialog">
+    <form id="offer-form" class="dialog-card">
+      <span class="dialog-icon" aria-hidden="true">R$</span>
+      <h2>Registrar uma oferta</h2>
+      <p>Informe o valor que você conferiu na loja, encarte ou site. A aplicação não valida a oferta automaticamente.</p>
+      <label class="field-label" for="offer-product">Produto</label>
+      <select id="offer-product" required></select>
+      <label class="field-label" for="offer-brand">Marca <span class="optional">opcional</span></label>
+      <input id="offer-brand" class="dialog-text-input" type="text" placeholder="Ex.: marca do produto">
+      <label class="field-label" for="offer-size">Tamanho / embalagem <span class="optional">opcional</span></label>
+      <input id="offer-size" class="dialog-text-input" type="text" placeholder="Ex.: 500 g, 1 litro">
+      <label class="field-label" for="offer-price">Preço por unidade</label>
+      <div class="money-input"><span>R$</span><input id="offer-price" inputmode="decimal" type="text" placeholder="0,00" required></div>
+      <label class="field-label" for="offer-store">Loja / origem</label>
+      <input id="offer-store" class="dialog-text-input" type="text" placeholder="Ex.: Mercado do bairro" required>
+      <label class="field-label" for="offer-date">Data em que conferiu</label>
+      <input id="offer-date" class="dialog-text-input" type="date" required>
+      <label class="field-label" for="offer-url">Link da oferta <span class="optional">opcional</span></label>
+      <input id="offer-url" class="dialog-text-input" type="url" placeholder="https://...">
+      <p id="offer-error" class="offer-error" role="alert"></p>
+      <div class="dialog-actions"><button class="button button-outline" id="cancel-offer" type="button">Cancelar</button><button class="button button-dark" type="submit">Salvar oferta</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="confirm-clear">
+    <form method="dialog" class="dialog-card">
+      <span class="dialog-icon" aria-hidden="true">!</span>
+      <h2>Apagar seus dados salvos?</h2>
+      <p>Isso remove deste navegador os dados da família, o orçamento e as ofertas locais. Os preços já publicados no banco compartilhado permanecem lá.</p>
+      <div class="dialog-actions"><button class="button button-outline" value="cancel">Manter meus dados</button><button class="button button-danger" id="confirm-clear-button" value="confirm">Apagar dados</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
