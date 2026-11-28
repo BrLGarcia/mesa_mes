@@ -22,7 +22,7 @@ Macarrão, frango, ovos, outros legumes/frutas, sabonete, creme dental e deterge
 
 ## Ponto de referência e estabelecimentos próximos
 
-O centro inicial é São Sebastião da Grama–SP (`-21.7118854, -46.8284162`) e o raio máximo selecionado é de 40 km. Farmácias e perfumarias foram excluídas do escopo. A pré-lista contém 32 referências: 23 registros de supermercados do OpenStreetMap (três sem nome cadastrado) e nove referências de supermercados, mercados e mercearias encontradas no Google Maps, principalmente no município. Inclui as duas lojas Ideal e dois registros Fonseca identificados em cidades próximas.
+O centro inicial é São Sebastião da Grama–SP (`-21.7118854, -46.8284162`) e o raio máximo selecionado é de 40 km. Farmácias e perfumarias foram excluídas do escopo. A pré-lista contém 33 referências: 23 registros de supermercados do OpenStreetMap (três sem nome cadastrado), nove referências de supermercados, mercados e mercearias encontradas no Google Maps, principalmente no município, e a Loja 13 do Gricki, confirmada no site oficial.
 
 As distâncias são em linha reta. Os cartões têm links para o Maps e, quando há registro correspondente, para o objeto do OpenStreetMap. A busca dinâmica consulta supermercados, mercados, mercearias, padarias, açougues e outros estabelecimentos alimentares no raio escolhido, limitada a 500 resultados. Nenhuma base garante um inventário completo; registros podem estar ausentes, duplicados ou desatualizados. Confirme endereço, funcionamento e oferta com a loja. Dados © colaboradores do OpenStreetMap, sob licença ODbL 1.0. As pesquisas do Maps foram consultadas em 27/11/2026.
 
@@ -40,7 +40,7 @@ O plano gratuito do Supabase pode impor limites, pausar projetos inativos ou mud
 
 ## Preços e estabelecimentos
 
-O comparativo mantém uma linha para cada item sugerido e colunas para os estabelecimentos da pré-lista e para lojas com cotações incorporadas, como Tinti, Fonseca, Solar e Pierim. Quando o banco está configurado, as ofertas públicas são carregadas do Supabase; cotações sem sincronização permanecem locais. Células sem cotação confirmada ficam vazias; nenhuma ausência é substituída por estimativa.
+O comparativo mantém uma linha para cada item sugerido e colunas para os estabelecimentos da pré-lista e para lojas com cotações incorporadas, como Tinti, Fonseca, Solar, Pierim e Gricki. Quando o banco está configurado, as ofertas públicas são carregadas do Supabase; cotações sem sincronização permanecem locais. Células sem cotação confirmada ficam vazias; nenhuma ausência é substituída por estimativa.
 
 ### Tinti Superatacado
 
@@ -94,6 +94,12 @@ Em 27/11/2026 foram consultados a [página inicial](https://saojose.pierimonline
 - Óleo de soja ABC: R$ 8,70/litro (frasco de 900 ml por R$ 7,83); sabonete Palmolive de 85 g R$ 3,45; creme dental Oral-B 4 em 1 de 70 g R$ 3,73; lava-louças Rajja de 500 ml R$ 2,65.
 
 Esse snapshot é manual e não atualiza os preços automaticamente. Como o catálogo pode mudar preço e disponibilidade sem aviso para a aplicação, os preços consultados ficam ativos somente na data da consulta, exceto a promoção do feijão, cuja página indicava validade até 30/11/2026. Depois, as cotações permanecem no histórico e não entram no orçamento vigente. Os valores por kg/litro/dúzia são normalizados a partir da embalagem e preço visíveis; confirme a oferta no site antes da compra. A cotação online não garante estoque na loja física.
+
+### Encarte público: Supermercados Gricki — Vargem Grande do Sul
+
+Em 27/11/2026 foi consultado o [folheto de sexta de todas as lojas](https://www.supermercadosgricki.com.br/folheto-de-ofertas/ofertas-sexta-todas-as-lojas). O PDF Black Friday informa validade somente em 27/11/2026, enquanto durarem os estoques. A Loja 13 de Vargem Grande do Sul fica na Av. Antônio Bolonha, 1155 — Centro, conforme a [página oficial da loja](https://www.supermercadosgricki.com.br/lojas/loja-13/).
+
+Foram transcritas para o comparativo as ofertas com correspondência confirmada na lista familiar: coxão mole bovino por R$ 42,90/kg; coxa e sobrecoxa Sadia congeladas, pacote de 1 kg, por R$ 8,99; e tomate por R$ 9,98/kg. O sabonete Livy algodão de 85 g aparece por R$ 0,99/unidade na compra de 6, mas ficou fora do comparativo porque o cálculo mensal não contempla essa quantidade mínima. Os demais produtos do encarte sem correspondência confirmada não foram associados a itens da cesta. Snapshot manual; as ofertas ficam no histórico após o vencimento e não entram no orçamento vigente.
 
 A busca de estabelecimentos usa a API pública do Overpass do OpenStreetMap, sem chave de API ou cobrança. Ela pode falhar se o serviço gratuito estiver indisponível ou demorar; nesse caso, a pré-lista continua visível. O OpenStreetMap é um cadastro comunitário, não uma fonte de preços. Ao clicar em **Pesquisar**, o nome do produto é enviado a uma pesquisa externa do Google.
 

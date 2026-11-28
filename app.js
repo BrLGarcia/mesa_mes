@@ -11,6 +11,10 @@ const SOLAR_FLYER_URL = "https://solarsupermercados.com.br/wp-content/uploads/20
 const PIERIM_STORE_NAME = "Supermercado Pierim";
 const PIERIM_PRICE_DATE = "2026-11-27";
 const PIERIM_PROMO_VALID_UNTIL = "2026-11-30";
+const GRICKI_STORE_NAME = "Supermercados Gricki";
+const GRICKI_PRICE_DATE = "2026-11-27";
+const GRICKI_FLYER_VALID_UNTIL = "2026-11-27";
+const GRICKI_FLYER_URL = "https://www.supermercadosgricki.com.br/wp-content/uploads/2026/11/offer_sexta_black.pdf";
 const TINTI_OCR_CACHE_KEY = "mesa-mes-tinti-ocr-v1";
 const TESSERACT_SCRIPT_URL = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
 const TESSERACT_WORKER_URL = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js";
@@ -479,11 +483,54 @@ const INITIAL_PIERIM_OFFERS = {
     )
   ]
 };
+function grickiFlyerOffer(id, price, detail, metadata = {}) {
+  return {
+    id,
+    price: String(price),
+    store: `${GRICKI_STORE_NAME} · Vargem Grande do Sul, SP`,
+    date: GRICKI_PRICE_DATE,
+    validUntil: GRICKI_FLYER_VALID_UNTIL,
+    sourceType: "gricki-flyer",
+    brand: metadata.brand || "",
+    size: metadata.size || "",
+    detail,
+    url: GRICKI_FLYER_URL
+  };
+}
+const INITIAL_GRICKI_OFFERS = {
+  beef: [
+    grickiFlyerOffer(
+      "gricki-beef-coxao-mole-kg-2026-11-27",
+      "42.90",
+      "Carne bovina coxão mole · preço anunciado por R$ 42,90/kg",
+      { size: "kg" }
+    )
+  ],
+  chicken: [
+    grickiFlyerOffer(
+      "gricki-chicken-coxa-sobrecoxa-sadia-1kg-2026-11-27",
+      "8.99",
+      "Coxa e sobrecoxa Sadia congeladas · pacote de 1 kg por R$ 8,99",
+      { brand: "Sadia", size: "1 kg" }
+    )
+  ],
+  tomato: [
+    grickiFlyerOffer(
+      "gricki-tomato-kg-2026-11-27",
+      "9.98",
+      "Tomate · preço anunciado por R$ 9,98/kg",
+      { size: "kg" }
+    )
+  ]
+};
 const INITIAL_OFFERS = structuredClone(INITIAL_FONSECA_OFFERS);
 Object.entries(INITIAL_SOLAR_OFFERS).forEach(([itemId, offers]) => {
   INITIAL_OFFERS[itemId] = [...(INITIAL_OFFERS[itemId] || []), ...structuredClone(offers)];
 });
 Object.entries(INITIAL_PIERIM_OFFERS).forEach(([itemId, offers]) => {
+  INITIAL_OFFERS[itemId] = [...(INITIAL_OFFERS[itemId] || []), ...structuredClone(offers)];
+});
+Object.entries(INITIAL_GRICKI_OFFERS).forEach(([itemId, offers]) => {
   INITIAL_OFFERS[itemId] = [...(INITIAL_OFFERS[itemId] || []), ...structuredClone(offers)];
 });
 const OFFER_ITEM_MOVES = {
@@ -554,6 +601,7 @@ const MAP_REFERENCES = [
   { name: "Supermercado Popular", city: "São Sebastião da Grama, SP", address: "Rua Nicolau Peres, 85", category: "Supermercado", latitude: -21.7112575, longitude: -46.8337921, source: "Google Maps" },
   { name: "Ideal Supermercados - Loja 01", city: "São Sebastião da Grama, SP", address: "Rua Abud Abraão Felix, 533", category: "Supermercado", latitude: -21.712629, longitude: -46.8263396, source: "Google Maps" },
   { name: "Supermercado Gramense - Loja 2", city: "São Sebastião da Grama, SP", address: "Rua Nicolau Peres", category: "Supermercado", latitude: -21.7100618, longitude: -46.8356487, source: "Google Maps" },
+  { name: "Supermercados Gricki - Loja 13", city: "Vargem Grande do Sul, SP", address: "Av. Antônio Bolonha, 1155 - Centro", category: "Supermercado", latitude: -21.8322659, longitude: -46.9042193, source: "Site oficial" },
   { name: "Mercearia Vitória", city: "São Sebastião da Grama, SP", address: "Amâncio Unias da Cruz, 300", category: "Mercearia", latitude: -21.7119851, longitude: -46.8302404, source: "Google Maps" },
   { name: "Merceria 2B", city: "São Sebastião da Grama, SP", address: "Rua Gabriel Ferreira de Andrade, 855", category: "Mercearia", latitude: -21.7065783, longitude: -46.8287003, source: "Google Maps" },
   { name: "Frutaria e Mercearia Santa Rita", city: "São Sebastião da Grama, SP", address: "Rua José Elias de Paiva, 31", category: "Hortifruti e mercearia", latitude: -21.7117309, longitude: -46.8216561, source: "Google Maps" },
@@ -571,7 +619,8 @@ const defaultState = {
   offers: structuredClone(INITIAL_OFFERS),
   fonsecaSnapshotLoaded: true,
   solarSnapshotLoaded: true,
-  pierimSnapshotLoaded: true
+  pierimSnapshotLoaded: true,
+  grickiSnapshotLoaded: true
 };
 
 let state = loadState();
@@ -604,6 +653,10 @@ function loadState() {
     if (saved.pierimSnapshotLoaded !== true) {
       mergeInitialOffers(loaded, INITIAL_PIERIM_OFFERS);
       loaded.pierimSnapshotLoaded = true;
+    }
+    if (saved.grickiSnapshotLoaded !== true) {
+      mergeInitialOffers(loaded, INITIAL_GRICKI_OFFERS);
+      loaded.grickiSnapshotLoaded = true;
     }
     moveKnownOffersToSpecificItems(loaded.offers);
     return loaded;
@@ -684,7 +737,8 @@ function isHistoricalOffer(offer) {
   return isTintiFlyerOffer(offer)
     || offer.sourceType === "fonseca-online"
     || offer.sourceType === "solar-flyer"
-    || offer.sourceType === "pierim-online";
+    || offer.sourceType === "pierim-online"
+    || offer.sourceType === "gricki-flyer";
 }
 
 function offersFor(item) {
