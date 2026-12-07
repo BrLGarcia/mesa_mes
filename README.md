@@ -40,6 +40,14 @@ O banco permite leitura pública e inserção somente para UUIDs cadastrados em 
 
 O plano gratuito do Supabase pode impor limites, pausar projetos inativos ou mudar suas condições. Monitore o uso no painel do provedor para evitar cobranças; o projeto não habilita upgrade automático.
 
+## Automação de fontes e preços
+
+O schema agora prevê `establishments` (filiais com coordenadas e IDs OSM), `store_sources` (canais por filial), `collection_runs`, `price_candidates` e campos de proveniência em `offer_records`. As observações confirmadas devem ser acrescentadas ao histórico; candidatos não verificados não entram no comparativo. A janela de sete dias deve usar a data de publicação/validade da fonte, não apenas a hora em que um coletor encontrou o conteúdo.
+
+Essas tabelas são a base de dados, não um coletor em execução. Este repositório ainda não tem worker agendado nem conectores de preços gerais; a busca do app descobre lojas via Overpass, mostra canais cadastrados no OSM e aceita ofertas registradas pela interface. `supabase-config.js` permanece vazio, portanto não há banco remoto conectado nem coleta/histórico compartilhado ativo.
+
+Para operar sem entrada manual recorrente, será necessário ativar um backend de coleta com acesso de serviço guardado em segredo no servidor, aplicar este schema ao projeto Supabase e cadastrar fontes oficiais por filial. Sites/e-commerce/encartes exigem adaptadores específicos ou dados estruturados. Instagram/Facebook dependem das permissões e APIs aplicáveis à conta; WhatsApp e e-mail exigem integração autorizada pelo titular. Não se deve ler grupos privados, caixas de entrada ou contornar login. Nenhum mecanismo genérico consegue coletar com confiabilidade todas as redes de todos os supermercados sem essas autorizações.
+
 ## Preços e estabelecimentos
 
 O resultado é uma única matriz por localização: todos os 21 itens sugeridos formam as linhas, estabelecimentos encontrados dentro do raio formam as colunas, e o menor preço vigente comparável é destacado. A tela não mantém uma lista de lojas separada nem mostra painel administrativo de banco. O aplicativo não inventa preços; células sem cotação verificada ficam vazias. Quantidade mensal pode ser ajustada e o total familiar usa a cotação vigente de menor preço para cada item.

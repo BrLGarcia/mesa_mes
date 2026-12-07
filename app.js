@@ -940,6 +940,8 @@ function priceMatrixColumns() {
     detail: [store.city, store.address, `${store.distance.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} km`].filter(Boolean).join(" · "),
     aliases: [store.identity],
     website: store.website,
+    instagram: store.instagram,
+    facebook: store.facebook,
     searchUrl: storeSearchUrl(`${store.name} ${store.city}`.trim())
   }));
 }
@@ -986,14 +988,20 @@ function renderPriceMatrix() {
     }
     const sourceLinks = document.createElement("span");
     sourceLinks.className = "matrix-source-links";
-    if (column.website) {
+    const sourceLinksToAdd = [
+      { url: column.website, label: "Site" },
+      { url: column.instagram, label: "Instagram (OSM)" },
+      { url: column.facebook, label: "Facebook (OSM)" }
+    ];
+    sourceLinksToAdd.forEach((source) => {
+      if (!source.url) return;
       const websiteLink = document.createElement("a");
-      websiteLink.href = column.website;
+      websiteLink.href = source.url;
       websiteLink.target = "_blank";
       websiteLink.rel = "noopener noreferrer";
-      websiteLink.textContent = "Site ↗";
+      websiteLink.textContent = `${source.label} ↗`;
       sourceLinks.append(websiteLink);
-    }
+    });
     const searchLink = document.createElement("a");
     searchLink.href = column.searchUrl;
     searchLink.target = "_blank";
@@ -2015,6 +2023,8 @@ function renderStores(elements, latitude, longitude, endpoint) {
     identity: store.identity,
     distance: store.distance,
     website: normalizedChannelUrl(store.tags.website || store.tags["contact:website"]),
+    instagram: taggedChannelUrl(store.tags, ["contact:instagram", "instagram"], "https://www.instagram.com"),
+    facebook: taggedChannelUrl(store.tags, ["contact:facebook", "facebook"], "https://www.facebook.com"),
     latitude: store.lat,
     longitude: store.lon
   }));
