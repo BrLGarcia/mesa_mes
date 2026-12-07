@@ -18,6 +18,8 @@ const OFFER_RECENCY_DAYS = 7;
 const TINTI_OCR_CACHE_KEY = "mesa-mes-tinti-ocr-v1";
 const OVERPASS_ENDPOINTS = [
   "https://overpass-api.de/api/interpreter",
+  "https://overpass.openstreetmap.fr/api/interpreter",
+  "https://overpass.osm.ch/api/interpreter",
   "https://overpass.kumi.systems/api/interpreter",
   "https://overpass.private.coffee/api/interpreter"
 ];
