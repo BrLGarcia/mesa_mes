@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="styles.css">
   <script src="supabase-config.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-  <script src="app.js" defer></script>
+  <script src="app.js?v=20261130-geocoder" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -122,7 +122,7 @@
       </div>
 
       <div class="list-heading">
-        <div><h3>Lista sugerida de compras</h3><p>Quantidades iniciais editáveis. Registre preços observados para estimar o total.</p></div>
+        <div><h3>Lista sugerida de compras</h3><p>Ofertas observadas nos últimos sete dias entram no planejamento; as anteriores ficam no histórico.</p></div>
         <button class="button button-outline" id="reset-quantities" type="button">Restaurar quantidades iniciais</button>
       </div>
       <div class="table-wrap">
@@ -131,84 +131,28 @@
           <tbody id="shopping-list"></tbody>
         </table>
       </div>
-      <p class="table-footnote">A lista inclui os 13 produtos da cesta básica do DIEESE para São Paulo, com quantidades mensais de referência por trabalhador ajustadas pela equivalência familiar do aplicativo. Os itens herdados de alimentação, higiene e limpeza aparecem como complementos e não fazem parte da composição oficial. Ajuste quantidades conforme hábitos e necessidades; itens sem preço vigente ficam sem valor e marcados “Não encontrado”. Preços em unidade incompatível não geram total estimado.</p>
-      <section class="price-source panel" aria-labelledby="tinti-heading">
+      <p class="table-footnote">A lista inclui os 13 produtos da cesta básica do DIEESE para São Paulo, com quantidades mensais de referência por trabalhador ajustadas pela equivalência familiar do aplicativo. Os itens herdados de alimentação, higiene e limpeza aparecem como complementos e não fazem parte da composição oficial. Ajuste quantidades conforme hábitos e necessidades. Uma cotação só é vigente nos sete dias corridos desde a conferência, limitada também por uma validade da fonte mais curta; as antigas permanecem no histórico. Preços em unidade incompatível não geram total estimado.</p>
+      <section class="price-source panel" aria-labelledby="sources-heading">
         <div class="price-source-heading">
           <div>
-            <h3 id="tinti-heading">Buscar preços publicados pelo Tinti</h3>
-            <p>Consulte os encartes oficiais e considere os preços publicados, mesmo quando o prazo já terminou. O aplicativo mantém a validade visível e separa preços históricos do orçamento de ofertas vigentes.</p>
+            <h3 id="sources-heading">Central de ofertas</h3>
+            <p>Registre preços de sites, e-commerce, encartes, redes sociais, e-mail e WhatsApp. Cotações verificadas nos últimos sete dias entram no planejamento; as anteriores ficam no histórico. A integração automática atual lê encartes públicos compatíveis e exige revisão antes de salvar.</p>
           </div>
-          <button class="button button-green" id="search-tinti-prices" type="button">Buscar / atualizar Tinti</button>
+          <button class="button button-green" id="search-tinti-prices" type="button">Consultar encartes integrados</button>
         </div>
-        <p class="store-status" id="tinti-status" role="status">Inicie a aplicação com <code>py -3 local_server.py</code> e toque em “Buscar / atualizar Tinti”.</p>
+        <p class="store-status" id="tinti-status" role="status">Integração automática atual: encartes públicos do Tinti. Outras fontes podem ser registradas após conferência.</p>
         <div id="tinti-flyers" class="tinti-flyers" aria-live="polite"></div>
         <div id="tinti-candidates" class="tinti-candidates" aria-live="polite"></div>
-        <div class="store-card-links tinti-source-links">
-          <a href="https://www.tintisuperatacado.com.br/#ofertas" target="_blank" rel="noopener noreferrer">Ofertas no site oficial ↗</a>
-          <a href="https://www.facebook.com/tintisuperatacado/" target="_blank" rel="noopener noreferrer">Facebook ↗</a>
-          <a href="https://www.instagram.com/tintisuperatacado/" target="_blank" rel="noopener noreferrer">Instagram ↗</a>
-        </div>
-        <details class="tinti-source-rules" open>
-          <summary>Regras de coleta por fonte</summary>
-          <div class="table-wrap source-rules-wrap">
-            <table class="source-rules-table">
-              <thead><tr><th>Fonte</th><th>Regra de negócio</th><th>Situação da integração</th></tr></thead>
-              <tbody>
-                <tr><td>Site / encartes</td><td>Considerar os preços dos encartes publicados, sem corte de 15 dias. Manter a validade e marcar vencidos como históricos; validade ilegível exige conferência.</td><td>Ativo: lista oficial, OCR local e revisão.</td></tr>
-                <tr><td>Instagram</td><td>Aceitar somente postagens com data comprovada há menos de 15 dias (hoje até 14 dias atrás); extrair texto/imagem, produto, marca, tamanho, preço e validade.</td><td>Pendente: a página pública não oferece feed estável para coleta automática.</td></tr>
-                <tr><td>Facebook</td><td>Mesma janela, menor que 15 dias; guardar link e data da publicação junto com cada preço.</td><td>Pendente: precisa de feed/API oficial ou outra forma autorizada de acesso.</td></tr>
-                <tr><td>App Android</td><td>Pesquisar os três primeiros caracteres de cada item da lista familiar e revisar descrição, marca, embalagem, preço e validade.</td><td>Pendente: confirmar o app correto e obter API/exportação autorizada. Senhas não são usadas nem armazenadas.</td></tr>
-                <tr><td>WhatsApp</td><td>Registrar a mensagem de origem e só considerar ofertas cuja validade ainda esteja vigente.</td><td>Pendente: convite não autoriza coleta; requer consentimento do grupo e uma forma oficial/permitida de exportação.</td></tr>
-              </tbody>
-            </table>
-          </div>
+        <details class="tinti-source-rules">
+          <summary>Canais, proveniência e coleta</summary>
+          <ul class="source-list">
+            <li><strong>Sites, catálogos, e-commerce e encartes</strong><span>Usar a página original; preservar unidade, data, validade e link. Encartes integrados passam por revisão antes de virar cotação.</span></li>
+            <li><strong>Redes sociais públicas</strong><span>Registrar somente publicações com data verificável dentro da janela de sete dias. Automação depende de feed ou API autorizada; caso contrário, conferir manualmente.</span></li>
+            <li><strong>E-mail marketing e WhatsApp</strong><span>O app não lê caixa de entrada nem grupos. A pessoa pode registrar uma oferta que recebeu e tem autorização para compartilhar; guarde apenas dados necessários à cotação e a origem, não conteúdo privado.</span></li>
+            <li><strong>Busca geral na internet</strong><span>Serve para descobrir possíveis ofertas. Confirme o preço na página original da loja antes de registrar; snippet de buscador não é prova.</span></li>
+          </ul>
         </details>
-        <p class="fine-print">A tabela separa item/descrição, marca, tamanho, valor, data do arquivo, validade, confiança do OCR e fonte. Campos não identificados ficam em branco; a data do arquivo é apenas uma referência, não uma confirmação independente da publicação. Encartes vencidos podem ser adicionados ao histórico, mas não alteram o orçamento vigente.</p>
-        <p class="fine-print">Para Instagram e Facebook, a regra de negócio é aceitar publicações com data comprovada há menos de 15 dias (hoje até 14 dias atrás). Nesta consulta, as páginas públicas não forneceram um feed estável com data, texto e imagens para coleta automática; os links permanecem disponíveis, mas não há extração automática dessas redes.</p>
-        <p class="fine-print">O app Android requer acesso autenticado e a <a href="https://play.google.com/store/apps/details?id=br.com.hrtech.hrcrm.tintiatacarejo" target="_blank" rel="noopener noreferrer">listagem consultada ↗</a> exibe a marca “Clube Saito”, sem documentar API pública de preços. Não armazene nem compartilhe sua senha no Mesa &amp; Mês. A integração depende da confirmação do app correto e de uma API/exportação autorizada da Tinti/HR Tech. O convite do WhatsApp não habilita leitura automática do grupo; a coleta exige participação e autorização dos administradores e membros. O aplicativo não acessa conteúdo privado nem contorna login.</p>
-        <p class="table-footnote">O OCR e a revisão acontecem no navegador. Nenhum dado da família é enviado para o Tinti ou para o serviço de OCR; a biblioteca e o modelo de português são baixados de CDNs públicos.</p>
-      </section>
-      <section class="price-source panel" aria-labelledby="fonseca-heading">
-        <div class="price-source-heading">
-          <div>
-            <h3 id="fonseca-heading">Preços públicos do Supermercado Fonseca</h3>
-            <p>Consulta ao catálogo online em 27/11/2026. Os valores aparecem no comparativo com a embalagem original e o preço normalizado para a unidade da lista familiar.</p>
-          </div>
-          <a class="button button-outline" href="https://www.supermercadosfonseca.com.br/" target="_blank" rel="noopener noreferrer">Abrir site oficial ↗</a>
-        </div>
-        <p class="fine-print">Snapshot manual, não é uma atualização automática. O site informa que preços e condições online são exclusivos para internet, válidos durante o dia e sujeitos a alteração e disponibilidade. Itens sem preço público confirmado permanecem em branco; confirme o preço e o estoque no site antes da compra.</p>
-      </section>
-      <section class="price-source panel" aria-labelledby="solar-heading">
-        <div class="price-source-heading">
-          <div>
-            <h3 id="solar-heading">Encarte do Solar — São José do Rio Pardo</h3>
-            <p>Consulta à opção regional “Santa Rosa de Viterbo e São José do Rio Pardo” do <a href="https://solarsupermercados.com.br/" target="_blank" rel="noopener noreferrer">site oficial ↗</a>. Snapshot de ofertas do encarte Black Friday, válido de 27 a 29/11/2026, ou enquanto durarem os estoques.</p>
-          </div>
-          <a class="button button-outline" href="https://solarsupermercados.com.br/wp-content/uploads/2026/11/BLACK-FRIDAY-27-A-29-NOV.pdf" target="_blank" rel="noopener noreferrer">Abrir encarte oficial ↗</a>
-        </div>
-        <p class="fine-print">Os preços anunciados no encarte são indicados como válidos para toda a rede. Referência local: Loja 5, Rua Dr. Neje Farah, 333 — Bela Vista, São José do Rio Pardo. Snapshot transcrito manualmente do material público, não é uma atualização automática; confira encarte, estoque e condições antes da compra.</p>
-        <p class="fine-print">O comparativo normaliza produtos embalados para kg quando a embalagem e o preço total estão explícitos. Itens sem correspondência verificável, como ovos e leite, permanecem sem preço; produtos não equivalentes não são comparados.</p>
-      </section>
-      <section class="price-source panel" aria-labelledby="pierim-heading">
-        <div class="price-source-heading">
-          <div>
-            <h3 id="pierim-heading">Catálogo online do Pierim — São José do Rio Pardo</h3>
-            <p>Consulta ao <a href="https://saojose.pierimonline.com.br/home" target="_blank" rel="noopener noreferrer">Pierim Online ↗</a> em 27/11/2026, com preços e embalagens observados nos produtos do catálogo.</p>
-          </div>
-          <a class="button button-outline" href="https://saojose.pierimonline.com.br/home" target="_blank" rel="noopener noreferrer">Abrir Pierim Online ↗</a>
-        </div>
-        <p class="fine-print">Snapshot manual, não é uma atualização automática. Os preços consultados ficam marcados até o fim do dia da consulta por poderem mudar; a promoção do feijão carioca de 2 kg tinha contador de validade até 30/11/2026. A unidade da tabela é normalizada (kg, litro ou dúzia) quando a embalagem permite. Confirme preço, estoque e condições no site antes da compra.</p>
-        <p class="fine-print">Produtos sem correspondência confirmada no catálogo permanecem em branco. O item Limpol indisponível não foi incluído; preços do Pierim Online são referências de catálogo, não garantia de disponibilidade na loja física.</p>
-      </section>
-      <section class="price-source panel" aria-labelledby="gricki-heading">
-        <div class="price-source-heading">
-          <div>
-            <h3 id="gricki-heading">Encarte do Supermercados Gricki — Vargem Grande do Sul</h3>
-            <p>Snapshot do <a href="https://www.supermercadosgricki.com.br/folheto-de-ofertas/ofertas-sexta-todas-as-lojas" target="_blank" rel="noopener noreferrer">folheto de sexta de todas as lojas ↗</a>, consultado em 27/11/2026. O encarte Black Friday informa validade somente em 27/11/2026, enquanto durarem os estoques.</p>
-          </div>
-          <a class="button button-outline" href="https://www.supermercadosgricki.com.br/wp-content/uploads/2026/11/offer_sexta_black.pdf" target="_blank" rel="noopener noreferrer">Abrir encarte oficial ↗</a>
-        </div>
-        <p class="fine-print">Foram transcritos os itens com correspondência confirmada na lista: coxão mole bovino (R$ 42,90/kg), coxa e sobrecoxa Sadia (pacote de 1 kg por R$ 8,99) e tomate (R$ 9,98/kg). O sabonete Livy de 85 g aparece por R$ 0,99/unidade na compra de 6, mas não foi incluído no comparativo porque essa quantidade mínima não é contemplada no cálculo mensal. A loja indicada é a Loja 13, Av. Antônio Bolonha, 1155 — Centro, Vargem Grande do Sul. Snapshot manual; confira validade, estoque e condições no encarte antes da compra.</p>
+        <p class="fine-print">Preços reconhecidos por OCR são apenas candidatos até a confirmação. O processamento ocorre no navegador e a aplicação não envia perfil familiar aos estabelecimentos nem aos serviços de OCR.</p>
       </section>
       <section class="cloud-panel panel" aria-labelledby="cloud-heading">
         <div class="price-source-heading">
@@ -252,34 +196,31 @@
           <p class="eyebrow">03 — PESQUISE PERTO DE VOCÊ</p>
           <h2>Encontre mercados e compare</h2>
         </div>
-        <p class="section-hint">Lojas vêm do OpenStreetMap e de fontes oficiais; a listagem pode estar incompleta ou desatualizada.</p>
+        <p class="section-hint">Lojas vêm do OpenStreetMap; a listagem pode estar incompleta ou desatualizada.</p>
       </div>
       <div class="store-search panel">
         <div class="store-search-intro">
           <span class="panel-icon" aria-hidden="true">⌖</span>
-          <div><h3>Buscar estabelecimentos próximos</h3><p>Compartilhamos sua posição com o serviço público OpenStreetMap só ao tocar em buscar. Os preços são coletados por fonte: catálogos online do Fonseca e do Pierim e encartes do Tinti, do Solar e do Gricki.</p></div>
+          <div><h3>Buscar estabelecimentos próximos</h3><p>A busca consulta estabelecimentos alimentares do OpenStreetMap no raio selecionado. Sites e redes sociais cadastrados no mapa são pistas para pesquisa; só catálogos e encartes verificados fornecem preços ao comparativo.</p></div>
         </div>
         <div class="location-controls">
           <button class="button button-green" id="locate-me" type="button">⌖ Usar minha localização</button>
-          <div class="coordinate-input"><label for="latitude">Latitude</label><input id="latitude" inputmode="decimal" type="text" value="-21.7118854"></div>
-          <div class="coordinate-input"><label for="longitude">Longitude</label><input id="longitude" inputmode="decimal" type="text" value="-46.8284162"></div>
+          <div class="location-query">
+            <label class="field-label" for="location-query">Município ou endereço</label>
+            <div class="location-query-controls">
+              <input id="location-query" class="dialog-text-input" type="search" placeholder="Ex.: Poços de Caldas, MG" autocomplete="off">
+              <button class="button button-outline" id="search-location" type="button">Localizar</button>
+            </div>
+          </div>
+          <div class="coordinate-input"><label for="latitude">Latitude</label><input id="latitude" inputmode="decimal" type="text" placeholder="-21,7119"></div>
+          <div class="coordinate-input"><label for="longitude">Longitude</label><input id="longitude" inputmode="decimal" type="text" placeholder="-46,8284"></div>
           <label class="radius-control" for="radius"><span>Raio</span><select id="radius"><option value="5">5 km</option><option value="10">10 km</option><option value="20">20 km</option><option value="40" selected>40 km</option></select></label>
           <button class="button button-dark" id="search-stores" type="button">Buscar lojas</button>
         </div>
-        <p class="store-status" id="store-status" role="status">Centro predefinido em São Sebastião da Grama (SP), com raio de 40 km. Ajuste o ponto ou toque em “Buscar lojas”.</p>
+        <p class="store-status" id="store-status" role="status">Informe um município/endereço, use sua localização ou digite as coordenadas; depois escolha o raio e busque lojas.</p>
       </div>
-      <div class="map-reference-heading">
-        <div>
-          <p class="eyebrow">REFERÊNCIAS DA PESQUISA</p>
-          <h3>Estabelecimentos encontrados na região</h3>
-          <p>Centro: São Sebastião da Grama (SP), conforme as coordenadas do município. A lista combina registros do OpenStreetMap e pesquisas por categoria no Google Maps; distâncias em linha reta.</p>
-        </div>
-        <a class="button button-outline" href="https://www.google.com/maps/search/supermercado/@-21.7118854,-46.8284162,9z" target="_blank" rel="noopener noreferrer">Abrir Google Maps ↗</a>
-      </div>
-      <div id="map-reference-results" class="store-results" aria-live="polite"></div>
-      <p class="table-footnote">Consulta em 27/11/2026: a pré-lista reúne 32 referências dentro de 40 km: 23 registros de supermercados do OpenStreetMap (três sem nome cadastrado) e nove pesquisas por supermercados e mercearias no Google Maps. Farmácias e perfumarias foram excluídas. Não é um inventário completo: cadastros podem estar ausentes, duplicados ou desatualizados. Confirme endereço e funcionamento antes de ir. Dados © colaboradores do OpenStreetMap, sob licença ODbL.</p>
       <div id="store-results" class="store-results" aria-live="polite"></div>
-      <div class="search-tip"><span aria-hidden="true">✳</span><p><strong>Dica para comparar com segurança:</strong> confirme preço, unidade (kg, litro ou embalagem), validade da oferta e disponibilidade diretamente no site ou na loja. Redes sociais e encartes podem mudar sem aviso. Use “Pesquisar” ao lado de um produto ou “Buscar ofertas” em uma loja para abrir uma busca externa — nenhum valor é preenchido automaticamente.</p></div>
+      <div class="search-tip"><span aria-hidden="true">✳</span><p><strong>Dica para comparar com segurança:</strong> confirme preço, unidade (kg, litro ou embalagem), validade e disponibilidade diretamente na fonte. Redes sociais e encartes podem mudar sem aviso. Os links de pesquisa ajudam a localizar ofertas, mas não confirmam resultados nem preenchem preços automaticamente.</p></div>
     </section>
 
     <section class="sources-section">
@@ -313,14 +254,27 @@
       <input id="offer-brand" class="dialog-text-input" type="text" placeholder="Ex.: marca do produto">
       <label class="field-label" for="offer-size">Tamanho / embalagem <span class="optional">opcional</span></label>
       <input id="offer-size" class="dialog-text-input" type="text" placeholder="Ex.: 500 g, 1 litro">
+      <label class="field-label" for="offer-source-type">Canal em que encontrou</label>
+      <select id="offer-source-type" class="dialog-text-input">
+        <option value="manual">Conferência na loja / outro</option>
+        <option value="catalog">Catálogo ou site oficial</option>
+        <option value="ecommerce">E-commerce</option>
+        <option value="flyer">Encarte</option>
+        <option value="social">Rede social pública</option>
+        <option value="email">E-mail marketing recebido</option>
+        <option value="whatsapp">WhatsApp recebido com autorização</option>
+        <option value="web-search">Busca na internet, confirmado na fonte original</option>
+      </select>
       <label class="field-label" for="offer-price">Preço por unidade</label>
       <div class="money-input"><span>R$</span><input id="offer-price" inputmode="decimal" type="text" placeholder="0,00" required></div>
       <label class="field-label" for="offer-store">Loja / origem</label>
       <input id="offer-store" class="dialog-text-input" type="text" placeholder="Ex.: Mercado do bairro" required>
       <label class="field-label" for="offer-date">Data em que conferiu</label>
       <input id="offer-date" class="dialog-text-input" type="date" required>
+      <label class="field-label" for="offer-valid-until">Validade da oferta <span class="optional">opcional</span></label>
+      <input id="offer-valid-until" class="dialog-text-input" type="date">
       <label class="field-label" for="offer-url">Link da oferta <span class="optional">opcional</span></label>
-      <input id="offer-url" class="dialog-text-input" type="url" placeholder="https://...">
+      <input id="offer-url" class="dialog-text-input" type="url" placeholder="Link da página original, não do resultado de busca">
       <p id="offer-error" class="offer-error" role="alert"></p>
       <div class="dialog-actions"><button class="button button-outline" id="cancel-offer" type="button">Cancelar</button><button class="button button-dark" type="submit">Salvar oferta</button></div>
     </form>

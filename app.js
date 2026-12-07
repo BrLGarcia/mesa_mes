@@ -9,13 +9,18 @@ const SOLAR_PRICE_DATE = "2026-11-27";
 const SOLAR_FLYER_VALID_UNTIL = "2026-11-29";
 const SOLAR_FLYER_URL = "https://solarsupermercados.com.br/wp-content/uploads/2026/11/BLACK-FRIDAY-27-A-29-NOV.pdf";
 const PIERIM_STORE_NAME = "Supermercado Pierim";
-const PIERIM_PRICE_DATE = "2026-11-27";
+const PIERIM_PRICE_DATE = "2026-11-30";
 const PIERIM_PROMO_VALID_UNTIL = "2026-11-30";
-const GRICKI_STORE_NAME = "Supermercados Gricki";
-const GRICKI_PRICE_DATE = "2026-11-27";
-const GRICKI_FLYER_VALID_UNTIL = "2026-11-27";
-const GRICKI_FLYER_URL = "https://www.supermercadosgricki.com.br/wp-content/uploads/2026/11/offer_sexta_black.pdf";
+const PIERIM_WEEK_PRICE_DATE = "2026-12-07";
+const PIERIM_WEEK_PROMO_VALID_UNTIL = "2026-12-08";
+const PIERIM_SNAPSHOT_VERSION = "2026-12-07";
+const OFFER_RECENCY_DAYS = 7;
 const TINTI_OCR_CACHE_KEY = "mesa-mes-tinti-ocr-v1";
+const OVERPASS_ENDPOINTS = [
+  "https://overpass-api.de/api/interpreter",
+  "https://overpass.kumi.systems/api/interpreter",
+  "https://overpass.private.coffee/api/interpreter"
+];
 const TESSERACT_SCRIPT_URL = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
 const TESSERACT_WORKER_URL = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js";
 const TESSERACT_CORE_URL = "https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1";
@@ -335,8 +340,8 @@ function pierimOnlineOffer(id, price, detail, sku, metadata = {}) {
     id,
     price: String(price),
     store: `${PIERIM_STORE_NAME} · São José do Rio Pardo, SP`,
-    date: PIERIM_PRICE_DATE,
-    validUntil: metadata.validUntil || PIERIM_PRICE_DATE,
+    date: metadata.date || PIERIM_PRICE_DATE,
+    validUntil: metadata.validUntil || "",
     sourceType: "pierim-online",
     brand: metadata.brand || "",
     size: metadata.size || "",
@@ -348,7 +353,7 @@ function pierimOnlineOffer(id, price, detail, sku, metadata = {}) {
 const INITIAL_PIERIM_OFFERS = {
   rice: [
     pierimOnlineOffer(
-      "pierim-rice-kometudo-tipo1-5kg-2026-11-27",
+      "pierim-rice-kometudo-tipo1-5kg-2026-11-30",
       "5.80",
       "Arroz Kometudo tipo 1 · pacote 5 kg por R$ 29,00 (R$ 5,80/kg)",
       "198110",
@@ -357,7 +362,7 @@ const INITIAL_PIERIM_OFFERS = {
   ],
   beans: [
     pierimOnlineOffer(
-      "pierim-beans-carioca-2kg-2026-11-27",
+      "pierim-beans-carioca-2kg-2026-11-30",
       "7.945",
       "Feijão carioca Pierim · pacote 2 kg por R$ 15,89 (R$ 7,95/kg); preço normal R$ 19,17 · promoção indicada no site",
       "173933",
@@ -366,7 +371,7 @@ const INITIAL_PIERIM_OFFERS = {
   ],
   pasta: [
     pierimOnlineOffer(
-      "pierim-pasta-galo-fideos-500g-2026-11-27",
+      "pierim-pasta-galo-fideos-500g-2026-11-30",
       "7.46",
       "Macarrão Galo Fideos · pacote 500 g por R$ 3,73 (R$ 7,46/kg)",
       "917490",
@@ -375,7 +380,7 @@ const INITIAL_PIERIM_OFFERS = {
   ],
   chicken: [
     pierimOnlineOffer(
-      "pierim-chicken-passarinho-seara-1kg-2026-11-27",
+      "pierim-chicken-passarinho-seara-1kg-2026-11-30",
       "18.31",
       "Frango a passarinho Seara · pacote 1 kg por R$ 18,31",
       "1027478",
@@ -384,7 +389,7 @@ const INITIAL_PIERIM_OFFERS = {
   ],
   eggs: [
     pierimOnlineOffer(
-      "pierim-eggs-coag-dozen-2026-11-27",
+      "pierim-eggs-coag-dozen-2026-11-30",
       "8.20",
       "Ovos brancos COAG grandes · dúzia por R$ 8,20",
       "1022386",
@@ -393,53 +398,83 @@ const INITIAL_PIERIM_OFFERS = {
   ],
   milk: [
     pierimOnlineOffer(
-      "pierim-milk-amanhecer-1l-2026-11-27",
+      "pierim-milk-amanhecer-1l-2026-11-30",
       "5.24",
       "Leite integral Amanhecer · embalagem de 1 litro por R$ 5,24",
       "1028655",
       { brand: "Amanhecer", size: "1 litro" }
     )
   ],
+  potato: [
+    pierimOnlineOffer(
+      "pierim-potato-2026-11-30",
+      "8.41",
+      "Batata · preço anunciado por kg",
+      "2004",
+      { size: "kg" }
+    ),
+    pierimOnlineOffer(
+      "pierim-potato-2026-12-07",
+      "7.49",
+      "Batata · promoção por kg; preço normal R$ 8,41/kg",
+      "2004",
+      { size: "kg", date: PIERIM_WEEK_PRICE_DATE, validUntil: PIERIM_WEEK_PROMO_VALID_UNTIL }
+    )
+  ],
   vegetables: [
     pierimOnlineOffer(
-      "pierim-vegetables-carrot-2026-11-27",
+      "pierim-vegetables-carrot-2026-11-30",
       "4.31",
       "Cenoura · preço anunciado por kg",
       "1854",
       { size: "kg" }
     ),
     pierimOnlineOffer(
-      "pierim-vegetables-tomato-2026-11-27",
+      "pierim-vegetables-tomato-2026-11-30",
       "21.05",
       "Tomate a granel · preço anunciado por kg",
       "2806",
       { size: "kg" }
+    ),
+    pierimOnlineOffer(
+      "pierim-vegetables-tomato-2026-12-07",
+      "21.37",
+      "Tomate a granel · preço anunciado por kg",
+      "2806",
+      { size: "kg", date: PIERIM_WEEK_PRICE_DATE }
     )
   ],
   fruit: [
     pierimOnlineOffer(
-      "pierim-fruit-banana-nanica-2026-11-27",
+      "pierim-fruit-banana-nanica-2026-11-30",
       "5.82",
       "Banana nanica · preço anunciado por kg",
       "1229",
       { size: "kg", priceUnit: "kg" }
     ),
     pierimOnlineOffer(
-      "pierim-fruit-apple-gala-2026-11-27",
+      "pierim-fruit-banana-nanica-2026-12-07",
+      "4.49",
+      "Banana nanica · promoção por kg; preço normal R$ 6,47/kg",
+      "1229",
+      { size: "kg", priceUnit: "kg", date: PIERIM_WEEK_PRICE_DATE, validUntil: PIERIM_WEEK_PROMO_VALID_UNTIL }
+    ),
+    pierimOnlineOffer(
+      "pierim-fruit-apple-gala-2026-11-30",
       "9.71",
       "Maçã Gala · preço anunciado por kg",
       "925",
       { size: "kg" }
     ),
     pierimOnlineOffer(
-      "pierim-fruit-papaya-2026-11-27",
+      "pierim-fruit-papaya-2026-11-30",
       "7.87",
       "Mamão papaya · preço anunciado por kg",
       "3070",
       { size: "kg" }
     ),
     pierimOnlineOffer(
-      "pierim-fruit-watermelon-2026-11-27",
+      "pierim-fruit-watermelon-2026-11-30",
       "4.74",
       "Melancia · preço anunciado por kg",
       "2905",
@@ -448,7 +483,7 @@ const INITIAL_PIERIM_OFFERS = {
   ],
   oil: [
     pierimOnlineOffer(
-      "pierim-oil-abc-900ml-2026-11-27",
+      "pierim-oil-abc-900ml-2026-11-30",
       "8.70",
       "Óleo de soja ABC · frasco 900 ml por R$ 7,83 (R$ 8,70/litro)",
       "279833",
@@ -457,7 +492,7 @@ const INITIAL_PIERIM_OFFERS = {
   ],
   soap: [
     pierimOnlineOffer(
-      "pierim-soap-palmolive-85g-2026-11-27",
+      "pierim-soap-palmolive-85g-2026-11-30",
       "3.45",
       "Sabonete Palmolive · unidade de 85 g por R$ 3,45",
       "1029959",
@@ -466,7 +501,7 @@ const INITIAL_PIERIM_OFFERS = {
   ],
   toothpaste: [
     pierimOnlineOffer(
-      "pierim-toothpaste-oralb-70g-2026-11-27",
+      "pierim-toothpaste-oralb-70g-2026-11-30",
       "3.73",
       "Creme dental Oral-B 4 em 1 · tubo de 70 g por R$ 3,73",
       "1010778",
@@ -475,7 +510,7 @@ const INITIAL_PIERIM_OFFERS = {
   ],
   detergent: [
     pierimOnlineOffer(
-      "pierim-detergent-rajj-500ml-2026-11-27",
+      "pierim-detergent-rajj-500ml-2026-11-30",
       "2.65",
       "Lava-louças Rajja · frasco de 500 ml por R$ 2,65",
       "1029576",
@@ -483,56 +518,7 @@ const INITIAL_PIERIM_OFFERS = {
     )
   ]
 };
-function grickiFlyerOffer(id, price, detail, metadata = {}) {
-  return {
-    id,
-    price: String(price),
-    store: `${GRICKI_STORE_NAME} · Vargem Grande do Sul, SP`,
-    date: GRICKI_PRICE_DATE,
-    validUntil: GRICKI_FLYER_VALID_UNTIL,
-    sourceType: "gricki-flyer",
-    brand: metadata.brand || "",
-    size: metadata.size || "",
-    detail,
-    url: GRICKI_FLYER_URL
-  };
-}
-const INITIAL_GRICKI_OFFERS = {
-  beef: [
-    grickiFlyerOffer(
-      "gricki-beef-coxao-mole-kg-2026-11-27",
-      "42.90",
-      "Carne bovina coxão mole · preço anunciado por R$ 42,90/kg",
-      { size: "kg" }
-    )
-  ],
-  chicken: [
-    grickiFlyerOffer(
-      "gricki-chicken-coxa-sobrecoxa-sadia-1kg-2026-11-27",
-      "8.99",
-      "Coxa e sobrecoxa Sadia congeladas · pacote de 1 kg por R$ 8,99",
-      { brand: "Sadia", size: "1 kg" }
-    )
-  ],
-  tomato: [
-    grickiFlyerOffer(
-      "gricki-tomato-kg-2026-11-27",
-      "9.98",
-      "Tomate · preço anunciado por R$ 9,98/kg",
-      { size: "kg" }
-    )
-  ]
-};
-const INITIAL_OFFERS = structuredClone(INITIAL_FONSECA_OFFERS);
-Object.entries(INITIAL_SOLAR_OFFERS).forEach(([itemId, offers]) => {
-  INITIAL_OFFERS[itemId] = [...(INITIAL_OFFERS[itemId] || []), ...structuredClone(offers)];
-});
-Object.entries(INITIAL_PIERIM_OFFERS).forEach(([itemId, offers]) => {
-  INITIAL_OFFERS[itemId] = [...(INITIAL_OFFERS[itemId] || []), ...structuredClone(offers)];
-});
-Object.entries(INITIAL_GRICKI_OFFERS).forEach(([itemId, offers]) => {
-  INITIAL_OFFERS[itemId] = [...(INITIAL_OFFERS[itemId] || []), ...structuredClone(offers)];
-});
+const INITIAL_OFFERS = {};
 const OFFER_ITEM_MOVES = {
   "fonseca-vegetables-potato-1kg-2026-11-27": { from: "vegetables", to: "potato", size: "1 kg" },
   "fonseca-vegetables-tomato-500g-2026-11-27": { from: "vegetables", to: "tomato", size: "500 g" },
@@ -540,8 +526,12 @@ const OFFER_ITEM_MOVES = {
   "fonseca-vegetables-tomate-grape-kiara-180g-2026-11-27": { from: "vegetables", to: "tomato", brand: "Kiara", size: "180 g" },
   "solar-vegetables-tomato-2026-11-27": { from: "vegetables", to: "tomato", size: "kg" },
   "pierim-vegetables-tomato-2026-11-27": { from: "vegetables", to: "tomato", size: "kg" },
+  "pierim-vegetables-tomato-2026-11-30": { from: "vegetables", to: "tomato", size: "kg" },
+  "pierim-vegetables-tomato-2026-12-07": { from: "vegetables", to: "tomato", size: "kg" },
   "solar-fruit-banana-nanica-2026-11-27": { from: "fruit", to: "banana", size: "kg", priceUnit: "kg" },
-  "pierim-fruit-banana-nanica-2026-11-27": { from: "fruit", to: "banana", size: "kg", priceUnit: "kg" }
+  "pierim-fruit-banana-nanica-2026-11-27": { from: "fruit", to: "banana", size: "kg", priceUnit: "kg" },
+  "pierim-fruit-banana-nanica-2026-11-30": { from: "fruit", to: "banana", size: "kg", priceUnit: "kg" },
+  "pierim-fruit-banana-nanica-2026-12-07": { from: "fruit", to: "banana", size: "kg", priceUnit: "kg" }
 };
 function moveKnownOffersToSpecificItems(offersByItem) {
   Object.entries(OFFER_ITEM_MOVES).forEach(([offerId, move]) => {
@@ -562,7 +552,6 @@ function moveKnownOffersToSpecificItems(offersByItem) {
     offersByItem[move.to] = destinationOffers;
   });
 }
-moveKnownOffersToSpecificItems(INITIAL_OFFERS);
 const INITIAL_OFFER_IDS = new Set(
   Object.values(INITIAL_OFFERS).flatMap((offers) => offers.map((offer) => offer.id))
 );
@@ -570,43 +559,6 @@ const cloudConfig = window.MESA_MES_CONFIG || {};
 let cloudClient = null;
 let cloudSession = null;
 let cloudOffers = [];
-const MAP_CENTRE = { latitude: -21.7118854, longitude: -46.8284162 };
-const MAP_REFERENCES = [
-  { name: "Supermercado Fonseca", city: "São José do Rio Pardo, SP", address: "Rua Marechal Deodoro", category: "Supermercado", latitude: -21.594429, longitude: -46.8870239, osmType: "way", osmId: 684675123, source: "OpenStreetMap" },
-  { name: "Supermercado (sem nome no cadastro)", city: "São José do Rio Pardo, SP", address: "Rua dos Paulistas", category: "Supermercado", latitude: -21.5910435, longitude: -46.8990352, osmType: "way", osmId: 823571441, source: "OpenStreetMap" },
-  { name: "Supermercado (sem nome no cadastro)", city: "Vargem Grande do Sul, SP", address: "Avenida Expressa Antônio Bolonha", category: "Supermercado", latitude: -21.8323037, longitude: -46.9016449, osmType: "way", osmId: 1304015943, source: "OpenStreetMap" },
-  { name: "Mercado São Roque", city: "Águas da Prata, SP", address: "Rua Capitão João Urias", category: "Supermercado", latitude: -21.8361625, longitude: -46.7434071, osmType: "way", osmId: 478206743, source: "OpenStreetMap" },
-  { name: "Supermercado Nossa Senhora Aparecida", city: "Casa Branca, SP", address: "Rua Altino Arantes", category: "Supermercado", latitude: -21.7798036, longitude: -47.078617, osmType: "node", osmId: 6486964292, source: "OpenStreetMap" },
-  { name: "Avenida Brasil", city: "Caconde, SP", address: "Avenida Brasil", category: "Supermercado", latitude: -21.5369791, longitude: -46.6457552, osmType: "way", osmId: 1285980896, source: "OpenStreetMap" },
-  { name: "Supermercado (sem nome no cadastro)", city: "São João da Boa Vista, SP", address: "Rua Antônio Torres", category: "Supermercado", latitude: -21.9535061, longitude: -46.7956642, osmType: "node", osmId: 4394724635, source: "OpenStreetMap" },
-  { name: "Val Supermercado", city: "Caconde, SP", address: "Avenida da Liberdade", category: "Supermercado", latitude: -21.5357382, longitude: -46.6416014, osmType: "way", osmId: 1281160694, source: "OpenStreetMap" },
-  { name: "Supermercado Pierim Loja 04", city: "Casa Branca, SP", address: "Praça Barão do Rio Pardo", category: "Supermercado", latitude: -21.7707441, longitude: -47.0886978, osmType: "node", osmId: 11060809535, source: "OpenStreetMap" },
-  { name: "Sempre Vale", city: "São João da Boa Vista, SP", address: "Rua Padre Donizetti Tavares de Lima", category: "Supermercado", latitude: -21.9640166, longitude: -46.7927923, osmType: "way", osmId: 416128459, source: "OpenStreetMap" },
-  { name: "Supermercado Bretas", city: "Poços de Caldas, MG", address: "Rua Barão do Campo Místico", category: "Supermercado", latitude: -21.7906664, longitude: -46.5672494, osmType: "way", osmId: 1390547813, source: "OpenStreetMap" },
-  { name: "San Michel Supermercado", city: "Poços de Caldas, MG", address: "Rua Correia Neto", category: "Supermercado", latitude: -21.791394, longitude: -46.5634217, osmType: "node", osmId: 1665859535, source: "OpenStreetMap" },
-  { name: "Supermercado Sanjoanense", city: "São João da Boa Vista, SP", address: "Rua Ademar de Barros", category: "Supermercado", latitude: -21.9737014, longitude: -46.7946477, osmType: "node", osmId: 3018196872, source: "OpenStreetMap" },
-  { name: "Empório São Benedito", city: "São João da Boa Vista, SP", address: "Rua Capitão José Alexandre", category: "Supermercado", latitude: -21.9745599, longitude: -46.8030133, osmType: "node", osmId: 3805939379, source: "OpenStreetMap" },
-  { name: "FortMix", city: "São João da Boa Vista, SP", address: "Avenida Doutor Oscar Pirajá Martins", category: "Supermercado", latitude: -21.9742255, longitude: -46.783391, osmType: "way", osmId: 682790712, source: "OpenStreetMap" },
-  { name: "Supervitória", city: "São João da Boa Vista, SP", address: "Avenida Doutor Durval Nicolau", category: "Supermercado", latitude: -21.9722961, longitude: -46.7749431, osmType: "node", osmId: 14223633958, source: "OpenStreetMap" },
-  { name: "Fonseca Supermercados", city: "São João da Boa Vista, SP", address: "Rua Hélio Correa da Fonseca", category: "Supermercado", latitude: -21.9772855, longitude: -46.7996157, osmType: "way", osmId: 1582462173, source: "OpenStreetMap" },
-  { name: "Supermercado Pelaquim", city: "São João da Boa Vista, SP", address: "Rua Catorze de Julho", category: "Supermercado", latitude: -21.9771516, longitude: -46.7956512, osmType: "node", osmId: 3018408071, source: "OpenStreetMap" },
-  { name: "Spasso Sabores", city: "São João da Boa Vista, SP", address: "Avenida Doutor Durval Nicolau", category: "Supermercado", latitude: -21.9732656, longitude: -46.7672308, osmType: "node", osmId: 11923725149, source: "OpenStreetMap" },
-  { name: "Supermercado Forte Mix", city: "São João da Boa Vista, SP", address: "Rua Coronel José Procópio", category: "Supermercado", latitude: -21.9808715, longitude: -46.7965063, osmType: "way", osmId: 669451666, source: "OpenStreetMap" },
-  { name: "Supermercado Corso", city: "São João da Boa Vista, SP", address: "Rua Eduardo Lopes Castilho, 495", category: "Supermercado", latitude: -21.9805985, longitude: -46.784198, osmType: "way", osmId: 623276545, source: "OpenStreetMap" },
-  { name: "Supermercado São Rafael", city: "São João da Boa Vista, SP", address: "Rua Monsenhor João Ramalho", category: "Supermercado", latitude: -21.9835177, longitude: -46.776979, osmType: "node", osmId: 11775547470, source: "OpenStreetMap" },
-  { name: "Sempre Vale Supermercados", city: "São João da Boa Vista, SP", address: "Rua Henrique Cabral de Vasconcelos", category: "Supermercado", latitude: -21.9938434, longitude: -46.7819122, osmType: "way", osmId: 545364050, source: "OpenStreetMap" },
-  { name: "Supermercado Marajó", city: "São Sebastião da Grama, SP", address: "Rua Capitão Joaquim Rabêlo de Andrade, 188", category: "Supermercado", latitude: -21.7101114, longitude: -46.824152, source: "Google Maps" },
-  { name: "Sempre Mais Supermercados", city: "São Sebastião da Grama, SP", address: "Rua Paraná, 341", category: "Supermercado", latitude: -21.7104211, longitude: -46.8288186, source: "Google Maps" },
-  { name: "Ideal Supermercados - Loja 02", city: "São Sebastião da Grama, SP", address: "Rua Capitão Gabriel, 265", category: "Supermercado", latitude: -21.7094364, longitude: -46.8211212, source: "Google Maps" },
-  { name: "Supermercado Popular", city: "São Sebastião da Grama, SP", address: "Rua Nicolau Peres, 85", category: "Supermercado", latitude: -21.7112575, longitude: -46.8337921, source: "Google Maps" },
-  { name: "Ideal Supermercados - Loja 01", city: "São Sebastião da Grama, SP", address: "Rua Abud Abraão Felix, 533", category: "Supermercado", latitude: -21.712629, longitude: -46.8263396, source: "Google Maps" },
-  { name: "Supermercado Gramense - Loja 2", city: "São Sebastião da Grama, SP", address: "Rua Nicolau Peres", category: "Supermercado", latitude: -21.7100618, longitude: -46.8356487, source: "Google Maps" },
-  { name: "Supermercados Gricki - Loja 13", city: "Vargem Grande do Sul, SP", address: "Av. Antônio Bolonha, 1155 - Centro", category: "Supermercado", latitude: -21.8322659, longitude: -46.9042193, source: "Site oficial" },
-  { name: "Mercearia Vitória", city: "São Sebastião da Grama, SP", address: "Amâncio Unias da Cruz, 300", category: "Mercearia", latitude: -21.7119851, longitude: -46.8302404, source: "Google Maps" },
-  { name: "Merceria 2B", city: "São Sebastião da Grama, SP", address: "Rua Gabriel Ferreira de Andrade, 855", category: "Mercearia", latitude: -21.7065783, longitude: -46.8287003, source: "Google Maps" },
-  { name: "Frutaria e Mercearia Santa Rita", city: "São Sebastião da Grama, SP", address: "Rua José Elias de Paiva, 31", category: "Hortifruti e mercearia", latitude: -21.7117309, longitude: -46.8216561, source: "Google Maps" },
-];
-
 const defaultState = {
   members: [35],
   income: "",
@@ -616,11 +568,7 @@ const defaultState = {
   cashBudget: "",
   quantities: {},
   hiddenOfferIds: [],
-  offers: structuredClone(INITIAL_OFFERS),
-  fonsecaSnapshotLoaded: true,
-  solarSnapshotLoaded: true,
-  pierimSnapshotLoaded: true,
-  grickiSnapshotLoaded: true
+  offers: {}
 };
 
 let state = loadState();
@@ -642,22 +590,6 @@ function loadState() {
       hiddenOfferIds: Array.isArray(saved.hiddenOfferIds) ? saved.hiddenOfferIds.filter((id) => typeof id === "string") : [],
       offers: saved.offers && typeof saved.offers === "object" ? saved.offers : {}
     };
-    if (saved.fonsecaSnapshotLoaded !== true) {
-      mergeInitialOffers(loaded, INITIAL_FONSECA_OFFERS);
-      loaded.fonsecaSnapshotLoaded = true;
-    }
-    if (saved.solarSnapshotLoaded !== true) {
-      mergeInitialOffers(loaded, INITIAL_SOLAR_OFFERS);
-      loaded.solarSnapshotLoaded = true;
-    }
-    if (saved.pierimSnapshotLoaded !== true) {
-      mergeInitialOffers(loaded, INITIAL_PIERIM_OFFERS);
-      loaded.pierimSnapshotLoaded = true;
-    }
-    if (saved.grickiSnapshotLoaded !== true) {
-      mergeInitialOffers(loaded, INITIAL_GRICKI_OFFERS);
-      loaded.grickiSnapshotLoaded = true;
-    }
     moveKnownOffersToSpecificItems(loaded.offers);
     return loaded;
   } catch (error) {
@@ -725,20 +657,13 @@ function quantityFor(item) {
 }
 
 function isExpiredOffer(offer) {
-  return Boolean(offer.validUntil && offer.validUntil < localToday());
-}
-
-function isTintiFlyerOffer(offer) {
-  return offer.sourceType === "tinti-flyer"
-    || (typeof offer.url === "string" && offer.url.startsWith("https://www.tintisuperatacado.com.br/ofertas/"));
-}
-
-function isHistoricalOffer(offer) {
-  return isTintiFlyerOffer(offer)
-    || offer.sourceType === "fonseca-online"
-    || offer.sourceType === "solar-flyer"
-    || offer.sourceType === "pierim-online"
-    || offer.sourceType === "gricki-flyer";
+  const todayTime = Date.parse(`${localToday()}T00:00:00Z`);
+  const offerTime = Date.parse(`${offer.date}T00:00:00Z`);
+  const ageDays = Math.floor((todayTime - offerTime) / 86400000);
+  return !Number.isFinite(offerTime)
+    || ageDays < 0
+    || ageDays >= OFFER_RECENCY_DAYS
+    || Boolean(offer.validUntil && offer.validUntil < localToday());
 }
 
 function offersFor(item) {
@@ -756,8 +681,7 @@ function offersFor(item) {
   return [...offers.values()].filter((offer) => offer && typeof offer === "object"
     && readMoney(offer.price) > 0
     && typeof offer.store === "string"
-    && typeof offer.date === "string"
-    && (!isExpiredOffer(offer) || isHistoricalOffer(offer)));
+    && typeof offer.date === "string");
 }
 
 function currentOffersFor(item) {
@@ -1090,27 +1014,16 @@ function renderShoppingList() {
 }
 
 function priceMatrixColumns() {
-  const knownStores = MAP_REFERENCES.map((place) => ({
-    label: place.name,
-    detail: place.city,
-    aliases: [place.name, `${place.name} ${place.city}`]
-  }));
-  const columns = [
-    { label: TINTI_STORE_NAME, detail: "São José do Rio Pardo, SP", aliases: [TINTI_STORE_NAME] },
-    { label: SOLAR_STORE_NAME, detail: "São José do Rio Pardo, SP", aliases: [SOLAR_STORE_NAME] },
-    { label: PIERIM_STORE_NAME, detail: "São José do Rio Pardo, SP", aliases: [PIERIM_STORE_NAME] },
-    ...knownStores
-  ];
-  const existing = new Set(columns.flatMap((column) => column.aliases)
-    .map((alias) => alias.toLocaleLowerCase("pt-BR")));
+  const columns = [];
+  const existing = new Set();
   INITIAL_ITEMS.forEach((item) => {
     offersFor(item).forEach((offer) => {
-      const key = offer.store.toLocaleLowerCase("pt-BR");
-      const alreadyListed = [...existing].some((alias) => key === alias || key.startsWith(`${alias} ·`));
-      if (!alreadyListed) {
-        columns.push({ label: offer.store, detail: "", aliases: [offer.store] });
-        existing.add(key);
-      }
+      const store = offer.store.trim();
+      const key = store.toLocaleLowerCase("pt-BR");
+      if (!store || existing.has(key)) return;
+      const [label, ...details] = store.split(" · ");
+      columns.push({ label, detail: details.join(" · "), aliases: [store] });
+      existing.add(key);
     });
   });
   return columns;
@@ -1909,8 +1822,10 @@ function openOfferDialog(itemId, store = "", url = "") {
   offerDate.value = localToday();
   document.querySelector("#offer-brand").value = "";
   document.querySelector("#offer-size").value = "";
+  document.querySelector("#offer-source-type").value = "manual";
   document.querySelector("#offer-price").value = "";
   document.querySelector("#offer-store").value = store;
+  document.querySelector("#offer-valid-until").value = "";
   document.querySelector("#offer-url").value = url;
   document.querySelector("#offer-error").textContent = "";
   offerDialog.showModal();
@@ -1925,6 +1840,8 @@ offerForm.addEventListener("submit", (event) => {
   const size = document.querySelector("#offer-size").value.trim();
   const store = document.querySelector("#offer-store").value.trim();
   const date = offerDate.value;
+  const validUntil = document.querySelector("#offer-valid-until").value;
+  const sourceType = document.querySelector("#offer-source-type").value;
   const rawUrl = document.querySelector("#offer-url").value.trim();
   const error = document.querySelector("#offer-error");
   if (!offerProduct.value || !Number.isFinite(price) || price <= 0 || !store || !date) {
@@ -1933,6 +1850,10 @@ offerForm.addEventListener("submit", (event) => {
   }
   if (date > localToday()) {
     error.textContent = "A data da cotação não pode estar no futuro.";
+    return;
+  }
+  if (validUntil && validUntil < date) {
+    error.textContent = "A validade não pode ser anterior à data em que a oferta foi conferida.";
     return;
   }
   let url = "";
@@ -1960,7 +1881,8 @@ offerForm.addEventListener("submit", (event) => {
     price: String(price),
     store,
     date,
-    sourceType: "manual",
+    validUntil,
+    sourceType,
     brand,
     size,
     priceUnit: item.unit,
@@ -1980,6 +1902,40 @@ function setStoreStatus(message, isError = false) {
   status.classList.toggle("error", isError);
 }
 
+let selectedLocationLabel = "";
+
+document.querySelector("#search-location").addEventListener("click", async () => {
+  const query = document.querySelector("#location-query").value.trim();
+  if (query.length < 3) {
+    setStoreStatus("Digite pelo menos três caracteres para localizar município ou endereço.", true);
+    return;
+  }
+  const button = document.querySelector("#search-location");
+  button.disabled = true;
+  setStoreStatus("Localizando o município/endereço no OpenStreetMap…");
+  try {
+    const url = new URL("https://nominatim.openstreetmap.org/search");
+    url.search = new URLSearchParams({ q: query, format: "jsonv2", limit: "1", addressdetails: "1", "accept-language": "pt-BR" });
+    const response = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(12000) });
+    if (!response.ok) throw new Error(`O geocodificador respondeu com código ${response.status}.`);
+    const results = await response.json();
+    const match = Array.isArray(results) ? results[0] : null;
+    const latitude = Number(match?.lat);
+    const longitude = Number(match?.lon);
+    if (!match || !validCoordinates(latitude, longitude)) {
+      throw new Error("Não encontrei esse município/endereço. Tente incluir cidade e estado ou use coordenadas.");
+    }
+    document.querySelector("#latitude").value = latitude.toFixed(5);
+    document.querySelector("#longitude").value = longitude.toFixed(5);
+    selectedLocationLabel = match.display_name;
+    setStoreStatus(`Localização definida: ${selectedLocationLabel}. Escolha o raio e toque em “Buscar lojas”.`);
+  } catch (error) {
+    setStoreStatus(`Não foi possível localizar o endereço: ${error.message || "erro de rede"}. Você ainda pode usar GPS ou coordenadas.`, true);
+  } finally {
+    button.disabled = false;
+  }
+});
+
 document.querySelector("#locate-me").addEventListener("click", () => {
   if (!navigator.geolocation) {
     setStoreStatus("Este navegador não oferece geolocalização. Você pode digitar as coordenadas manualmente.", true);
@@ -1990,6 +1946,7 @@ document.querySelector("#locate-me").addEventListener("click", () => {
     ({ coords }) => {
       document.querySelector("#latitude").value = coords.latitude.toFixed(5);
       document.querySelector("#longitude").value = coords.longitude.toFixed(5);
+      selectedLocationLabel = "localização atual do aparelho";
       setStoreStatus("Localização obtida. Ela não foi salva; toque em “Buscar lojas” para consultar.");
     },
     (error) => {
@@ -2024,7 +1981,7 @@ function storeAddress(tags) {
 }
 
 function storeSearchUrl(name) {
-  return `https://www.google.com/search?q=${encodeURIComponent(`${name} ofertas mercado`)}`;
+  return `https://www.google.com/search?q=${encodeURIComponent(`${name} ofertas preços encarte catálogo`)}`;
 }
 
 function productSearchUrl(name) {
@@ -2040,18 +1997,71 @@ function isHttpUrl(value) {
   }
 }
 
-function renderStores(elements, latitude, longitude) {
+function normalizedChannelUrl(value, baseUrl = "") {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  const path = raw.replace(/^@/, "").replace(/^\/+/, "");
+  const includesDomain = /^(?:www\.)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:[/:?#]|$)/i.test(raw);
+  const target = /^https?:\/\//i.test(raw)
+    ? raw
+    : baseUrl && !includesDomain
+      ? `${baseUrl}/${path}`
+      : `https://${raw}`;
+  try {
+    const url = new URL(target);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.href : "";
+  } catch {
+    return "";
+  }
+}
+
+function taggedChannelUrl(tags, keys, baseUrl = "") {
+  const value = keys.map((key) => tags[key]).find((entry) => typeof entry === "string" && entry.trim());
+  return normalizedChannelUrl(value, baseUrl);
+}
+
+async function fetchNearbyStores(query) {
+  let lastError = null;
+  for (const endpoint of OVERPASS_ENDPOINTS) {
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+        body: `data=${encodeURIComponent(query)}`,
+        signal: AbortSignal.timeout(18000)
+      });
+      if (!response.ok) {
+        lastError = new Error(`${new URL(endpoint).hostname} respondeu ${response.status}.`);
+        continue;
+      }
+      const data = await response.json();
+      if (!Array.isArray(data.elements)) throw new Error("A resposta do mapa veio em um formato inesperado.");
+      return { data, endpoint: new URL(endpoint).hostname };
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError || new Error("Nenhuma instância pública do OpenStreetMap respondeu.");
+}
+
+function renderStores(elements, latitude, longitude, endpoint) {
   const results = document.querySelector("#store-results");
   results.replaceChildren();
-  const stores = elements.map((element) => {
+  const uniqueElements = [...new Map(elements.map((element) => {
+    const key = element.id != null
+      ? `${element.type || "feature"}:${element.id}`
+      : `${element.lat ?? element.center?.lat}:${element.lon ?? element.center?.lon}:${element.tags?.name || element.tags?.brand || ""}`;
+    return [key, element];
+  })).values()];
+  const stores = uniqueElements.map((element) => {
     const tags = element.tags || {};
     const lat = element.lat ?? element.center?.lat;
     const lon = element.lon ?? element.center?.lon;
-    return { tags, lat, lon, name: tags.name || tags.brand || "Mercado sem nome cadastrado" };
+    const city = tags["addr:city"] || tags["addr:town"] || tags["addr:village"] || tags["is_in:city"] || "";
+    return { tags, lat, lon, city, name: tags.name || tags.brand || "Mercado sem nome cadastrado" };
   }).filter((store) => Number.isFinite(store.lat) && Number.isFinite(store.lon))
     .map((store) => ({ ...store, distance: distanceKm(latitude, longitude, store.lat, store.lon) }))
-    .sort((a, b) => a.distance - b.distance)
-    .slice(0, 500);
+    .sort((a, b) => a.distance - b.distance);
 
   if (!stores.length) {
     setStoreStatus("Nenhum mercado foi encontrado no raio consultado. Os dados do mapa podem estar incompletos.");
@@ -2065,84 +2075,69 @@ function renderStores(elements, latitude, longitude) {
     heading.textContent = store.name;
     const detail = document.createElement("p");
     const address = storeAddress(store.tags);
-    detail.textContent = `${store.distance.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} km${address ? ` · ${address}` : ""}`;
+    detail.textContent = `${store.distance.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} km${address ? ` · ${address}` : store.city ? ` · ${store.city}` : ""}`;
+    const sourceNote = document.createElement("p");
+    sourceNote.textContent = "Canais abaixo são os cadastrados no OpenStreetMap; não confirmam que a loja publique preços.";
     const links = document.createElement("div");
     links.className = "store-card-links";
     const offerLink = document.createElement("a");
-    offerLink.href = storeSearchUrl(store.name);
+    offerLink.href = storeSearchUrl(`${store.name} ${store.city}`.trim());
     offerLink.target = "_blank";
     offerLink.rel = "noopener noreferrer";
-    offerLink.textContent = "Buscar ofertas ↗";
+    offerLink.textContent = "Pesquisar preços e ofertas ↗";
     links.append(offerLink);
+    const channels = [
+      { label: "Instagram informado no OSM ↗", keys: ["contact:instagram", "instagram"], baseUrl: "https://www.instagram.com" },
+      { label: "Facebook informado no OSM ↗", keys: ["contact:facebook", "facebook"], baseUrl: "https://www.facebook.com" }
+    ];
+    const channelUrls = new Set();
+    channels.forEach((channel) => {
+      const url = taggedChannelUrl(store.tags, channel.keys, channel.baseUrl);
+      if (!url || channelUrls.has(url)) return;
+      channelUrls.add(url);
+      const channelLink = document.createElement("a");
+      channelLink.href = url;
+      channelLink.target = "_blank";
+      channelLink.rel = "noopener noreferrer";
+      channelLink.textContent = channel.label;
+      links.append(channelLink);
+    });
     const mapLink = document.createElement("a");
     mapLink.href = `https://www.openstreetmap.org/?mlat=${store.lat}&mlon=${store.lon}#map=17/${store.lat}/${store.lon}`;
     mapLink.target = "_blank";
     mapLink.rel = "noopener noreferrer";
     mapLink.textContent = "Ver no mapa ↗";
     links.append(mapLink);
-    const website = store.tags.website || store.tags["contact:website"];
+    const website = normalizedChannelUrl(store.tags.website || store.tags["contact:website"]);
     if (website) {
       try {
-        const url = new URL(website.startsWith("http") ? website : `https://${website}`);
+        const url = new URL(website);
         if (url.protocol === "https:" || url.protocol === "http:") {
           const websiteLink = document.createElement("a");
           websiteLink.href = url.href;
           websiteLink.target = "_blank";
           websiteLink.rel = "noopener noreferrer";
-          websiteLink.textContent = "Site da loja ↗";
+          websiteLink.textContent = "Site informado no OSM ↗";
           links.append(websiteLink);
         }
       } catch {
         // A URL inválida do mapa é ignorada, sem impedir a exibição da loja.
       }
     }
-    card.append(heading, detail, links);
+    const recordOffer = document.createElement("button");
+    recordOffer.type = "button";
+    recordOffer.className = "button button-outline store-record-offer";
+    recordOffer.textContent = "Registrar preço desta loja";
+    recordOffer.addEventListener("click", () => {
+      const storeName = [store.name, store.city].filter(Boolean).join(" · ");
+      openOfferDialog("", storeName, website);
+    });
+    card.append(heading, detail, sourceNote, links, recordOffer);
     fragment.append(card);
   });
   results.append(fragment);
-  setStoreStatus(`Exibindo ${stores.length} resultado(s) da consulta, limitada a 500 estabelecimentos e ordenada por distância. Dados © colaboradores do OpenStreetMap; a lista pode estar incompleta e não confirma funcionamento, preços ou ofertas atuais.`);
-}
-
-function renderMapReferences() {
-  const results = document.querySelector("#map-reference-results");
-  const fragment = document.createDocumentFragment();
-  MAP_REFERENCES.map((place) => ({
-    ...place,
-    distance: distanceKm(MAP_CENTRE.latitude, MAP_CENTRE.longitude, place.latitude, place.longitude)
-  })).sort((a, b) => a.distance - b.distance).forEach((place) => {
-    const card = document.createElement("article");
-    card.className = "store-card";
-    const heading = document.createElement("h3");
-    heading.textContent = place.name;
-    const detail = document.createElement("p");
-    const distance = place.distance.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
-    detail.textContent = `${distance} km em linha reta · ${place.category} · ${place.city} · ${place.address} · Fonte: ${place.source}`;
-    const links = document.createElement("div");
-    links.className = "store-card-links";
-    const mapLink = document.createElement("a");
-    mapLink.href = `https://www.google.com/maps/search/${encodeURIComponent(place.name)}/@${place.latitude},${place.longitude},16z`;
-    mapLink.target = "_blank";
-    mapLink.rel = "noopener noreferrer";
-    mapLink.textContent = "Ver no Maps ↗";
-    const linksToAppend = [mapLink];
-    if (place.osmType && place.osmId) {
-      const osmLink = document.createElement("a");
-      osmLink.href = `https://www.openstreetmap.org/${place.osmType}/${place.osmId}`;
-      osmLink.target = "_blank";
-      osmLink.rel = "noopener noreferrer";
-      osmLink.textContent = "Dados OSM ↗";
-      linksToAppend.push(osmLink);
-    }
-    const offerLink = document.createElement("a");
-    offerLink.href = storeSearchUrl(`${place.name} ${place.city}`);
-    offerLink.target = "_blank";
-    offerLink.rel = "noopener noreferrer";
-    offerLink.textContent = "Buscar ofertas ↗";
-    links.append(...linksToAppend, offerLink);
-    card.append(heading, detail, links);
-    fragment.append(card);
-  });
-  results.append(fragment);
+  const locationDetail = selectedLocationLabel ? ` perto de ${selectedLocationLabel}` : "";
+  setStoreStatus(`Exibindo ${stores.length} estabelecimento(s)${locationDetail}, retornados por ${endpoint} e ordenados por distância. A cobertura do OpenStreetMap pode ser incompleta; canais e preços precisam de confirmação direta.`);
 }
 
 document.querySelector("#search-stores").addEventListener("click", async () => {
@@ -2159,22 +2154,14 @@ document.querySelector("#search-stores").addEventListener("click", async () => {
   try {
     const categories = "^(supermarket|convenience|grocery|general|department_store|wholesale|greengrocer|butcher|bakery|dairy|cheese|frozen_food|seafood|fishmonger|beverages|food|confectionery|health_food|farm_shop|alcohol|deli|pastry|sweets|organic|spices|coffee|tea|nuts)$";
     const around = `around:${radius * 1000},${latitude},${longitude}`;
-    const query = `[out:json][timeout:25];(nwr(${around})["shop"~"${categories}"];nwr(${around})["amenity"="marketplace"];);out center 500;`;
-    const response = await fetch("https://overpass-api.de/api/interpreter", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
-      body: `data=${encodeURIComponent(query)}`,
-      signal: AbortSignal.timeout(35000)
-    });
-    if (!response.ok) throw new Error(`O serviço de mapas respondeu com código ${response.status}.`);
-    const data = await response.json();
-    if (!Array.isArray(data.elements)) throw new Error("A resposta do mapa veio em um formato inesperado.");
-    renderStores(data.elements, latitude, longitude);
+    const query = `[out:json][timeout:25];(nwr(${around})["shop"~"${categories}"];nwr(${around})["amenity"="marketplace"];);out center;`;
+    const { data, endpoint } = await fetchNearbyStores(query);
+    renderStores(data.elements, latitude, longitude, endpoint);
   } catch (error) {
     console.error("Falha na consulta ao OpenStreetMap.", error);
     const message = error.name === "TimeoutError"
-      ? "A consulta ao mapa demorou demais. Tente um raio menor ou tente novamente mais tarde."
-      : `Não foi possível consultar o mapa: ${error.message || "erro de rede"}. O serviço gratuito pode estar indisponível.`;
+      ? "As consultas ao mapa excederam o tempo limite. A lista inicial continua disponível; tente novamente mais tarde."
+      : `Nenhuma instância gratuita do mapa respondeu: ${error.message || "erro de rede"}. A lista inicial continua disponível.`;
     setStoreStatus(message, true);
   } finally {
     button.disabled = false;
@@ -2263,7 +2250,6 @@ initializeFields();
 renderMembers();
 renderShoppingList();
 updateSummary();
-renderMapReferences();
 updateCloudControls();
 void initializeCloud().catch((error) => {
   setCloudStatus(`Falha ao conectar ao banco compartilhado: ${error.message}`, true);
