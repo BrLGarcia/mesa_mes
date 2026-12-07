@@ -190,7 +190,12 @@ td .row-total { font-weight: 700; color: var(--green); }
 .comparison-heading p { max-width: none; }
 .price-matrix { width: max-content; min-width: 100%; }
 .price-matrix th { max-width: 175px; white-space: normal; }
+.price-matrix th small { display: block; white-space: normal; }
 .price-matrix td { min-width: 95px; white-space: normal; }
+.price-matrix td:first-child small { display: block; white-space: normal; }
+.price-matrix .matrix-quantity { width: 68px; min-height: 34px; padding: 5px 7px; }
+.matrix-source-links { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 5px; }
+.matrix-source-links a { white-space: nowrap; }
 .price-matrix td:first-child { position: sticky; left: 0; z-index: 1; background: var(--white); }
 .price-matrix th:first-child { position: sticky; left: 0; z-index: 2; background: #eef0e7; }
 .price-matrix td small { white-space: nowrap; }

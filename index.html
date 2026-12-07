@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="styles.css">
   <script src="supabase-config.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-  <script src="app.js?v=20261207-location-overpass-2" defer></script>
+  <script src="app.js?v=20261207-single-regional-query-3" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -21,7 +21,7 @@
       <a href="#localizacao">Sua localização</a>
       <a href="#familia">Sua família</a>
       <a href="#planejamento">Planejamento</a>
-      <a href="#lojas">Lojas próximas</a>
+      <a href="#consulta-valores">Consulta de preços</a>
     </nav>
     <button class="button button-quiet" id="clear-data" type="button">Apagar meus dados</button>
   </header>
@@ -51,7 +51,7 @@
       <div class="section-heading">
         <div>
           <p class="eyebrow">00 — ONDE VOCÊ COMPRA</p>
-          <h2>Defina sua região primeiro</h2>
+          <h2>Defina sua região para consultar preços</h2>
         </div>
         <p class="section-hint">A localização limita a busca de estabelecimentos e preços ao raio escolhido.</p>
       </div>
@@ -69,7 +69,10 @@
           <div class="coordinate-input"><label for="longitude">Longitude</label><input id="longitude" inputmode="decimal" type="text" placeholder="-46,8284"></div>
           <label class="radius-control" for="radius"><span>Raio</span><select id="radius"><option value="5">5 km</option><option value="10">10 km</option><option value="20">20 km</option><option value="40" selected>40 km</option></select></label>
         </div>
-        <p class="store-status" id="store-status" role="status">Informe município/endereço, use sua localização ou digite coordenadas. Depois, procure estabelecimentos na seção Lojas próximas.</p>
+        <p class="store-status" id="store-status" role="status">Informe município/endereço, use sua localização ou digite coordenadas e escolha o raio.</p>
+          <div class="location-search-action">
+            <button class="button button-dark" id="search-stores" type="button">Buscar estabelecimentos e preços</button>
+          </div>
       </div>
     </section>
 
@@ -148,49 +151,19 @@
         </article>
       </div>
 
-      <div class="list-heading">
-        <div><h3>Lista sugerida de compras</h3><p>Ofertas observadas nos últimos sete dias entram no planejamento; as anteriores ficam no histórico.</p></div>
+      <div class="comparison-heading" id="consulta-valores">
+        <div><h3>Consulta de valores</h3><p>Uma matriz para todos os itens e estabelecimentos encontrados no raio. O menor preço vigente fica destacado; preços sem confirmação permanecem vazios.</p></div>
         <button class="button button-outline" id="reset-quantities" type="button">Restaurar quantidades iniciais</button>
       </div>
-      <div class="table-wrap">
-        <table class="shopping-list-table">
-          <thead><tr><th>Tipo</th><th>Categoria</th><th>Item</th><th>Marca</th><th>Tamanho / embalagem</th><th>Quantidade / mês</th><th>Valor unitário</th><th>Loja e data da oferta</th><th>Total estimado</th><th>Observação</th><th>Pesquisar / registrar</th></tr></thead>
-          <tbody id="shopping-list"></tbody>
-        </table>
-      </div>
-      <p class="table-footnote">A lista inclui os 13 produtos da cesta básica do DIEESE para São Paulo, com quantidades mensais de referência por trabalhador ajustadas pela equivalência familiar do aplicativo. Os itens herdados de alimentação, higiene e limpeza aparecem como complementos e não fazem parte da composição oficial. Ajuste quantidades conforme hábitos e necessidades. Uma cotação só é vigente nos sete dias corridos desde a conferência, limitada também por uma validade da fonte mais curta; as antigas permanecem no histórico. Preços em unidade incompatível não geram total estimado.</p>
-      <div class="comparison-heading">
-        <div><h3>Resultado da consulta</h3><p>A tabela mostra o menor preço vigente e as opções encontradas nos estabelecimentos desta região. Sem cotação confirmada, a célula fica vazia.</p></div>
-      </div>
-      <div class="table-wrap">
-        <table class="price-matrix">
-          <thead id="price-matrix-head"></thead>
-          <tbody id="price-matrix-body"></tbody>
-        </table>
-      </div>
+        <div class="table-wrap">
+          <table class="price-matrix">
+            <thead id="price-matrix-head"></thead>
+            <tbody id="price-matrix-body"></tbody>
+          </table>
+        </div>
+      <p id="matrix-status" class="store-status" role="status">Defina uma região e busque estabelecimentos. A matriz mostrará somente as lojas encontradas nesta consulta.</p>
       <p class="table-footnote">A busca considera estabelecimentos dentro da localização e do raio informados. Cada preço precisa ter produto, unidade, data e fonte verificáveis. Cotações fora dos últimos sete dias ou vencidas permanecem apenas no histórico.</p>
       <div class="budget-callout" id="budget-callout" aria-live="polite"></div>
-    </section>
-
-    <section class="section stores-section" id="lojas">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">03 — PESQUISE PERTO DE VOCÊ</p>
-          <h2>Encontre mercados e compare</h2>
-        </div>
-        <p class="section-hint">Lojas vêm do OpenStreetMap; a listagem pode estar incompleta ou desatualizada.</p>
-      </div>
-      <div class="store-search panel">
-        <div class="store-search-intro">
-          <span class="panel-icon" aria-hidden="true">⌖</span>
-          <div><h3>Buscar estabelecimentos próximos</h3><p>A busca consulta estabelecimentos alimentares do OpenStreetMap no raio selecionado. Sites e redes sociais cadastrados no mapa são pistas para pesquisa; só catálogos e encartes verificados fornecem preços ao comparativo.</p></div>
-        </div>
-        <div class="location-search-action">
-          <button class="button button-dark" id="search-stores" type="button">Buscar lojas nesta região</button>
-        </div>
-      </div>
-      <div id="store-results" class="store-results" aria-live="polite"></div>
-      <div class="search-tip"><span aria-hidden="true">✳</span><p><strong>Dica para comparar com segurança:</strong> confirme preço, unidade (kg, litro ou embalagem), validade e disponibilidade diretamente na fonte. Redes sociais e encartes podem mudar sem aviso. Os links de pesquisa ajudam a localizar ofertas, mas não confirmam resultados nem preenchem preços automaticamente.</p></div>
     </section>
 
     <section class="sources-section">
@@ -201,7 +174,6 @@
         <li><a href="https://www.dieese.org.br/cesta/" target="_blank" rel="noopener noreferrer">DIEESE — Pesquisa Nacional da Cesta Básica ↗</a><span>Pesquisa por cidade e produto; a lista usa a composição de 13 itens para São Paulo, não preços de uma loja específica.</span></li>
         <li><a href="https://www.dieese.org.br/metodologia/metodologiaCestaBasica2016.pdf" target="_blank" rel="noopener noreferrer">DIEESE — Metodologia da cesta básica ↗</a><span>Referência de composição e quantidades da cesta por região.</span></li>
         <li><a href="https://www.abep.org/criterio-brasil" target="_blank" rel="noopener noreferrer">ABEP — Critério Brasil ↗</a><span>Referência de classificação socioeconômica; a aplicação não infere a classe pela renda.</span></li>
-        <li><a href="https://www.google.com/maps/search/supermercado/@-21.7118854,-46.8284162,9z" target="_blank" rel="noopener noreferrer">Google Maps — região de São Sebastião da Grama ↗</a><span>Pesquisas por supermercados, mercados e mercearias usadas para complementar estabelecimentos locais.</span></li>
         <li><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap — dados e atribuição ↗</a><span>Dados © colaboradores do OpenStreetMap. Cadastro comunitário; cobertura e atualidade variam por região.</span></li>
       </ul>
     </section>
@@ -210,7 +182,7 @@
   <footer>
     <a class="brand brand-footer" href="#"><span class="brand-mark" aria-hidden="true">m<span>+</span></span><span>Mesa <b>&</b> Mês</span></a>
     <p>Feito para ajudar a planejar, não para substituir sua decisão.</p>
-    <span>Sem custo inicial · Perfil familiar privado · Ofertas públicas compartilhadas</span>
+    <span>Sem custo inicial · Perfil familiar privado · Preços com fonte registrada</span>
   </footer>
 
   <dialog id="offer-dialog">

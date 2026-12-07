@@ -573,7 +573,6 @@ const defaultState = {
 
 let state = loadState();
 const membersNode = document.querySelector("#members");
-const shoppingNode = document.querySelector("#shopping-list");
 const moneyFields = ["income", "food-benefit", "meal-benefit", "cash-budget"];
 
 function loadState() {
@@ -847,7 +846,9 @@ async function publishLocalOffersToCloud() {
 }
 
 function offersComparableToItem(item) {
-  return currentOffersFor(item)
+  return priceMatrixColumns()
+    .map((column) => quoteForStore(item, column))
+    .filter((offer) => offer && !isExpiredOffer(offer))
     .filter((offer) => priceUnitForOffer(offer, item) === item.unit);
 }
 
@@ -928,114 +929,17 @@ function makeQuantityInput(item, quantity) {
 }
 
 function renderShoppingList() {
-  shoppingNode.replaceChildren();
-  INITIAL_ITEMS.forEach((item) => {
-    const offer = bestOffer(item);
-    const currentOffers = currentOffersFor(item);
-    const displayOffer = offer || currentOffers
-      .slice()
-      .sort((a, b) => readMoney(a.price) - readMoney(b.price))[0] || null;
-    const quantity = quantityFor(item);
-    const price = displayOffer ? readMoney(displayOffer.price) : 0;
-    const total = price * quantity;
-    const row = document.createElement("tr");
-    const typeCell = document.createElement("td");
-    typeCell.textContent = item.type;
-    const categoryCell = document.createElement("td");
-    categoryCell.textContent = item.category;
-    const nameCell = document.createElement("td");
-    nameCell.textContent = item.name;
-    const brandCell = document.createElement("td");
-    brandCell.textContent = displayOffer?.brand || item.brand || "";
-    const sizeCell = document.createElement("td");
-    sizeCell.textContent = displayOffer?.size || item.size || "";
-    const quantityCell = document.createElement("td");
-    quantityCell.append(makeQuantityInput(item, quantity));
-    const priceCell = document.createElement("td");
-    priceCell.textContent = displayOffer ? formatCurrency(price) : "";
-    if (displayOffer) {
-      const unit = document.createElement("small");
-      unit.textContent = `por ${priceUnitForOffer(displayOffer, item)}`;
-      priceCell.append(unit);
-    }
-    const storeCell = document.createElement("td");
-    storeCell.textContent = displayOffer
-      ? `${displayOffer.store} · ${formatDate(displayOffer.date)}`
-      : offersFor(item).some(isExpiredOffer)
-        ? "Sem preço vigente"
-        : "";
-    const totalCell = document.createElement("td");
-    totalCell.className = "row-total";
-    totalCell.textContent = offer ? formatCurrency(total) : "";
-    const observationCell = document.createElement("td");
-    if (offer) {
-      observationCell.textContent = item.reference === "complemento"
-        ? `Complemento à cesta DIEESE SP. ${displayOffer.detail || ""}`.trim()
-        : displayOffer.detail || "";
-    } else if (displayOffer) {
-      observationCell.textContent = `Preço encontrado por ${priceUnitForOffer(displayOffer, item)}; a referência mensal está em ${item.unit}. Total não calculado.`;
-    } else if (offersFor(item).some(isExpiredOffer)) {
-      observationCell.textContent = "Não encontrado com preço vigente; há cotação histórica.";
-    } else {
-      observationCell.textContent = item.reference === "complemento"
-        ? "Não encontrado; complemento à cesta de referência."
-        : "Não encontrado";
-    }
-    const actionCell = document.createElement("td");
-    const addOffer = document.createElement("button");
-    addOffer.type = "button";
-    addOffer.className = "button button-outline";
-    addOffer.textContent = "Registrar";
-    addOffer.setAttribute("aria-label", `Registrar oferta de ${item.name}`);
-    addOffer.addEventListener("click", () => openOfferDialog(item.id));
-    const searchOffer = document.createElement("a");
-    searchOffer.className = "table-search-link";
-    searchOffer.href = productSearchUrl(item.name);
-    searchOffer.target = "_blank";
-    searchOffer.rel = "noopener noreferrer";
-    searchOffer.textContent = "Pesquisar";
-    searchOffer.setAttribute("aria-label", `Pesquisar ofertas de ${item.name}`);
-    actionCell.append(searchOffer, addOffer);
-    row.append(
-      typeCell,
-      categoryCell,
-      nameCell,
-      brandCell,
-      sizeCell,
-      quantityCell,
-      priceCell,
-      storeCell,
-      totalCell,
-      observationCell,
-      actionCell
-    );
-    shoppingNode.append(row);
-  });
-  renderOfferComparisons();
   renderPriceMatrix();
 }
 
 function priceMatrixColumns() {
-  if (searchedStores.length) {
-    return searchedStores.map((store) => {
-      const label = store.name;
-      const detail = store.city;
-      return { label, detail, aliases: [label, [label, detail].filter(Boolean).join(" · ")] };
-    });
-  }
-  const columns = [];
-  const existing = new Set();
-  INITIAL_ITEMS.forEach((item) => {
-    offersFor(item).forEach((offer) => {
-      const store = offer.store.trim();
-      const key = store.toLocaleLowerCase("pt-BR");
-      if (!store || existing.has(key)) return;
-      const [label, ...details] = store.split(" · ");
-      columns.push({ label, detail: details.join(" · "), aliases: [store] });
-      existing.add(key);
-    });
-  });
-  return columns;
+  return searchedStores.map((store) => ({
+    label: store.name,
+    detail: [store.city, store.address, `${store.distance.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} km`].filter(Boolean).join(" · "),
+    aliases: [store.identity],
+    website: store.website,
+    searchUrl: storeSearchUrl(`${store.name} ${store.city}`.trim())
+  }));
 }
 
 function quoteForStore(item, column) {
@@ -1043,11 +947,16 @@ function quoteForStore(item, column) {
   const storeOffers = offersFor(item)
     .filter((offer) => {
       const store = offer.store.toLocaleLowerCase("pt-BR").trim();
-      return aliases.some((alias) => store === alias || store.startsWith(`${alias} ·`));
+      return aliases.some((alias) => store === alias);
     });
   const comparableOffers = storeOffers
     .filter((offer) => priceUnitForOffer(offer, item) === item.unit);
-  return (comparableOffers.length ? comparableOffers : storeOffers)
+  const candidates = comparableOffers.length ? comparableOffers : storeOffers;
+  const sortedCurrent = candidates
+    .filter((offer) => !isExpiredOffer(offer))
+    .slice()
+    .sort((a, b) => readMoney(a.price) - readMoney(b.price));
+  return sortedCurrent[0] || candidates
     .slice()
     .sort((a, b) => b.date.localeCompare(a.date) || readMoney(a.price) - readMoney(b.price))[0] || null;
 }
@@ -1073,26 +982,52 @@ function renderPriceMatrix() {
       detail.textContent = column.detail;
       cell.append(detail);
     }
+    const sourceLinks = document.createElement("span");
+    sourceLinks.className = "matrix-source-links";
+    if (column.website) {
+      const websiteLink = document.createElement("a");
+      websiteLink.href = column.website;
+      websiteLink.target = "_blank";
+      websiteLink.rel = "noopener noreferrer";
+      websiteLink.textContent = "Site ↗";
+      sourceLinks.append(websiteLink);
+    }
+    const searchLink = document.createElement("a");
+    searchLink.href = column.searchUrl;
+    searchLink.target = "_blank";
+    searchLink.rel = "noopener noreferrer";
+    searchLink.textContent = "Buscar ofertas ↗";
+    sourceLinks.append(searchLink);
+    cell.append(sourceLinks);
     headerRow.append(cell);
   });
+  const actionHeader = document.createElement("th");
+  actionHeader.scope = "col";
+  actionHeader.textContent = "Pesquisar / registrar";
+  headerRow.append(actionHeader);
   head.replaceChildren(headerRow);
   body.replaceChildren();
 
   INITIAL_ITEMS.forEach((item) => {
     const row = document.createElement("tr");
     const nameCell = document.createElement("td");
-    nameCell.textContent = item.name;
+    const name = document.createElement("strong");
+    name.textContent = item.name;
+    const category = document.createElement("small");
+    category.textContent = item.category;
+    nameCell.append(name, category);
     const quantityCell = document.createElement("td");
-    quantityCell.textContent = `${formatQuantity(quantityFor(item))} ${item.unit}`;
+    const quantityInput = makeQuantityInput(item, quantityFor(item));
+    quantityInput.className = "matrix-quantity";
+    quantityCell.append(quantityInput, document.createTextNode(` ${item.unit}`));
     row.append(nameCell, quantityCell);
-    columns.forEach((column) => {
+    const rowQuotes = columns.map((column) => quoteForStore(item, column));
+    const lowestOffer = rowQuotes
+      .filter((offer) => offer && !isExpiredOffer(offer) && priceUnitForOffer(offer, item) === item.unit)
+      .sort((a, b) => readMoney(a.price) - readMoney(b.price))[0];
+    rowQuotes.forEach((offer) => {
       const cell = document.createElement("td");
-      const offer = quoteForStore(item, column);
       if (offer) {
-        const lowestOffer = columns
-          .map((candidateColumn) => quoteForStore(item, candidateColumn))
-          .filter((candidate) => candidate && !isExpiredOffer(candidate))
-          .sort((a, b) => readMoney(a.price) - readMoney(b.price))[0];
         const price = document.createElement("span");
         price.textContent = `${formatCurrency(readMoney(offer.price))} / ${priceUnitForOffer(offer, item)}`;
         if (isExpiredOffer(offer)) price.className = "expired-price";
@@ -1131,108 +1066,38 @@ function renderPriceMatrix() {
       }
       row.append(cell);
     });
+    const actions = document.createElement("td");
+    const searchOffer = document.createElement("a");
+    searchOffer.className = "table-search-link";
+    searchOffer.href = productSearchUrl(item.name);
+    searchOffer.target = "_blank";
+    searchOffer.rel = "noopener noreferrer";
+    searchOffer.textContent = "Pesquisar ↗";
+    const recordOffer = document.createElement("button");
+    recordOffer.type = "button";
+    recordOffer.className = "button button-outline";
+    recordOffer.textContent = "Registrar";
+    recordOffer.addEventListener("click", () => openOfferDialog(item.id));
+    actions.append(searchOffer, recordOffer);
+    row.append(actions);
     body.append(row);
   });
+  const matrixStatus = document.querySelector("#matrix-status");
+  if (matrixStatus) {
+    const storesWithCurrentPrice = columns.filter((column) => INITIAL_ITEMS.some((item) => {
+      const offer = quoteForStore(item, column);
+      return offer && !isExpiredOffer(offer);
+    })).length;
+    matrixStatus.textContent = searchedStores.length
+      ? `${searchedStores.length} estabelecimento(s) encontrados nesta região; ${storesWithCurrentPrice} com preço vigente verificado. Os demais permanecem sem valor até haver uma cotação confirmada.`
+      : "Faça uma busca por localização e raio para carregar os estabelecimentos nesta matriz.";
+  }
 }
 
 function formatDate(date) {
   if (!date) return "data não informada";
   const parsedDate = new Date(`${date}T00:00:00`);
   return Number.isNaN(parsedDate.getTime()) ? date : parsedDate.toLocaleDateString("pt-BR");
-}
-
-function renderOfferComparisons() {
-  const container = document.querySelector("#offer-comparison");
-  container.replaceChildren();
-  const hasOffers = INITIAL_ITEMS.some((item) => offersFor(item).length > 0);
-  if (!hasOffers) {
-    const empty = document.createElement("p");
-    empty.className = "offer-empty";
-    empty.textContent = "As ofertas que você registrar aparecerão aqui, organizadas por produto e com a menor cotação em destaque.";
-    container.append(empty);
-    return;
-  }
-  INITIAL_ITEMS.forEach((item) => {
-    const offers = offersFor(item).slice().sort((a, b) => readMoney(a.price) - readMoney(b.price));
-    if (!offers.length) return;
-    const lowestCurrentByUnit = new Map();
-    currentOffersFor(item).forEach((offer) => {
-      const unit = priceUnitForOffer(offer, item);
-      const lowest = lowestCurrentByUnit.get(unit);
-      if (!lowest || readMoney(offer.price) < readMoney(lowest.price)) {
-        lowestCurrentByUnit.set(unit, offer);
-      }
-    });
-    const card = document.createElement("section");
-    card.className = "offer-item";
-    const heading = document.createElement("div");
-    heading.className = "offer-item-heading";
-    const itemName = document.createElement("strong");
-    itemName.textContent = item.name;
-    const count = document.createElement("span");
-    count.textContent = `${offers.length} ${offers.length === 1 ? "cotação" : "cotações"} · unidade: ${item.unit}`;
-    heading.append(itemName, count);
-    card.append(heading);
-    offers.forEach((offer) => {
-      const entry = document.createElement("div");
-      entry.className = "offer-entry";
-      const main = document.createElement("div");
-      main.className = "offer-entry-main";
-      const price = document.createElement("strong");
-      price.textContent = `${formatCurrency(readMoney(offer.price))} / ${priceUnitForOffer(offer, item)}`;
-      const store = document.createElement("span");
-      store.textContent = offer.store;
-      const date = document.createElement("small");
-      date.textContent = formatDate(offer.date);
-      main.append(price, store, date);
-      if (offer.detail) {
-        const detail = document.createElement("small");
-        detail.textContent = offer.detail;
-        main.append(detail);
-      }
-      if (isExpiredOffer(offer)) {
-        entry.classList.add("offer-entry-expired");
-        const expired = document.createElement("span");
-        expired.className = "expired-offer-tag";
-        expired.textContent = ["fonseca-online", "pierim-online"].includes(offer.sourceType)
-          ? `Preço online de ${formatDate(offer.date)} · validade encerrada · histórico`
-          : `Encarte vencido em ${formatDate(offer.validUntil)} · histórico`;
-        main.append(expired);
-      }
-      const lowestCurrentOffer = lowestCurrentByUnit.get(priceUnitForOffer(offer, item));
-      if (lowestCurrentOffer && offer.id === lowestCurrentOffer.id) {
-        const lowest = document.createElement("span");
-        lowest.className = "lowest-tag";
-        lowest.textContent = "Menor vigente";
-        main.append(lowest);
-      }
-      entry.append(main);
-      if (isHttpUrl(offer.url)) {
-        const source = document.createElement("a");
-        source.href = offer.url;
-        source.target = "_blank";
-        source.rel = "noopener noreferrer";
-        source.textContent = "Abrir fonte ↗";
-        entry.append(source);
-      }
-      const remove = document.createElement("button");
-      remove.type = "button";
-      remove.className = "offer-delete";
-      remove.textContent = "Ocultar";
-      remove.setAttribute("aria-label", `Ocultar cotação de ${item.name} em ${offer.store} neste navegador`);
-      remove.addEventListener("click", () => {
-        state.hiddenOfferIds = [...new Set([...(state.hiddenOfferIds || []), offer.id])];
-        state.offers[item.id] = (state.offers[item.id] || []).filter((entryOffer) => entryOffer.id !== offer.id);
-        updateAndSave();
-        if (cloudOffers.some((cloudOffer) => cloudOffer.id === offer.id)) {
-          setCloudStatus("Oferta ocultada somente neste navegador; o registro público permanece no banco.");
-        }
-      });
-      entry.append(remove);
-      card.append(entry);
-    });
-    container.append(card);
-  });
 }
 
 function updateSummary() {
@@ -1346,7 +1211,9 @@ document.querySelector("#confirm-clear-button").addEventListener("click", () => 
   document.querySelector("#class-note").textContent = "A classe não é deduzida da renda. A renda entra apenas na comparação da verba; a classe autodeclarada não altera as quantidades automaticamente.";
   document.querySelector("#latitude").value = "";
   document.querySelector("#longitude").value = "";
-  document.querySelector("#store-results").replaceChildren();
+  searchedStores = [];
+  selectedLocationLabel = "";
+  renderPriceMatrix();
   setStoreStatus("Seus dados locais foram apagados. A localização não estava salva.");
   renderMembers();
   renderShoppingList();
@@ -1367,6 +1234,7 @@ let tintiFlyers = [];
 
 function setTintiStatus(message, isError = false) {
   const status = document.querySelector("#tinti-status");
+  if (!status) return;
   status.textContent = message;
   status.classList.toggle("error", isError);
 }
@@ -1951,6 +1819,8 @@ document.querySelector("#search-location").addEventListener("click", async () =>
     document.querySelector("#latitude").value = latitude.toFixed(5);
     document.querySelector("#longitude").value = longitude.toFixed(5);
     selectedLocationLabel = match.display_name;
+    searchedStores = [];
+    renderPriceMatrix();
     setStoreStatus(`Localização definida: ${selectedLocationLabel}. Escolha o raio e toque em “Buscar lojas”.`);
   } catch (error) {
     setStoreStatus(`Não foi possível localizar o endereço: ${error.message || "erro de rede"}. Você ainda pode usar GPS ou coordenadas.`, true);
@@ -1970,6 +1840,8 @@ document.querySelector("#locate-me").addEventListener("click", () => {
       document.querySelector("#latitude").value = coords.latitude.toFixed(5);
       document.querySelector("#longitude").value = coords.longitude.toFixed(5);
       selectedLocationLabel = "localização atual do aparelho";
+      searchedStores = [];
+      renderPriceMatrix();
       setStoreStatus("Localização obtida. Ela não foi salva; toque em “Buscar lojas” para consultar.");
     },
     (error) => {
@@ -2000,7 +1872,7 @@ function distanceKm(lat1, lon1, lat2, lon2) {
 
 function storeAddress(tags) {
   const street = [tags["addr:street"], tags["addr:housenumber"]].filter(Boolean).join(", ");
-  return [street, tags["addr:suburb"], tags["addr:city"] || tags["addr:town"]].filter(Boolean).join(" · ");
+  return [street, tags["addr:suburb"]].filter(Boolean).join(" · ");
 }
 
 function storeSearchUrl(name) {
@@ -2111,8 +1983,6 @@ async function fetchNearbyStores(query) {
 }
 
 function renderStores(elements, latitude, longitude, endpoint) {
-  const results = document.querySelector("#store-results");
-  if (results) results.replaceChildren();
   const uniqueElements = [...new Map(elements.map((element) => {
     const key = element.id != null
       ? `${element.type || "feature"}:${element.id}`
@@ -2124,27 +1994,38 @@ function renderStores(elements, latitude, longitude, endpoint) {
     const lat = element.lat ?? element.center?.lat;
     const lon = element.lon ?? element.center?.lon;
     const city = tags["addr:city"] || tags["addr:town"] || tags["addr:village"] || tags["is_in:city"] || "";
-    return { tags, lat, lon, city, name: tags.name || tags.brand || "Mercado sem nome cadastrado" };
+    const name = tags.name || tags.brand || "Mercado sem nome cadastrado";
+    const address = storeAddress(tags);
+    return { tags, lat, lon, city, address, name };
   }).filter((store) => Number.isFinite(store.lat) && Number.isFinite(store.lon))
     .map((store) => ({ ...store, distance: distanceKm(latitude, longitude, store.lat, store.lon) }))
     .sort((a, b) => a.distance - b.distance);
 
-  searchedStores = stores.map((store) => ({
+  const uniqueStores = [...new Map(stores.map((store) => {
+    const identity = [store.name, store.city].filter(Boolean).join(" · ");
+    const key = `${identity.toLocaleLowerCase("pt-BR")} · ${store.address.toLocaleLowerCase("pt-BR")}`;
+    return [key, { ...store, identity }];
+  })).values()];
+  searchedStores = uniqueStores.map((store) => ({
     name: store.name,
     city: store.city,
+    address: store.address,
+    identity: store.identity,
+    distance: store.distance,
+    website: normalizedChannelUrl(store.tags.website || store.tags["contact:website"]),
     latitude: store.lat,
     longitude: store.lon
   }));
   renderPriceMatrix();
 
-  if (!stores.length) {
+  if (!uniqueStores.length) {
     searchedStores = [];
     renderPriceMatrix();
     setStoreStatus("Nenhum estabelecimento foi encontrado no raio consultado. Os dados do mapa podem estar incompletos.");
     return;
   }
   const locationDetail = selectedLocationLabel ? ` perto de ${selectedLocationLabel}` : "";
-  setStoreStatus(`${stores.length} estabelecimento(s) encontrado(s)${locationDetail}. Os valores aparecerão na tabela após serem conferidos em uma fonte verificável.`);
+  setStoreStatus(`${uniqueStores.length} estabelecimento(s) encontrado(s)${locationDetail}. A tabela abaixo mostra somente estas lojas; valores sem cotação verificada ficam vazios.`);
 }
 
 document.querySelector("#search-stores").addEventListener("click", async () => {
@@ -2157,6 +2038,9 @@ document.querySelector("#search-stores").addEventListener("click", async () => {
   }
   const button = document.querySelector("#search-stores");
   button.disabled = true;
+  searchedStores = [];
+  renderPriceMatrix();
+  document.querySelector("#matrix-status").textContent = "Pesquisando estabelecimentos na localização e no raio escolhidos…";
   setStoreStatus("Consultando o mapa comunitário…");
   try {
     const categories = "^(supermarket|convenience|grocery|general|department_store|wholesale|greengrocer|butcher|bakery|dairy|cheese|frozen_food|seafood|fishmonger|beverages|food|confectionery|health_food|farm_shop|alcohol|deli|pastry|sweets|organic|spices|coffee|tea|nuts)$";
@@ -2169,6 +2053,8 @@ document.querySelector("#search-stores").addEventListener("click", async () => {
     const message = error.name === "TimeoutError"
       ? "As consultas ao mapa excederam o tempo limite. Tente novamente em outro momento ou use coordenadas próximas."
       : "O serviço de estabelecimentos está indisponível neste momento. Tente novamente mais tarde ou use outra localização.";
+    searchedStores = [];
+    renderPriceMatrix();
     setStoreStatus(message, true);
   } finally {
     button.disabled = false;
@@ -2266,6 +2152,8 @@ if (location.hostname === "127.0.0.1" || location.hostname === "localhost") {
   if (tintiSearchButton) searchTintiPrices();
 } else {
   const tintiButton = document.querySelector("#search-tinti-prices");
-  if (tintiButton) tintiButton.disabled = true;
-  setTintiStatus("A consulta automática do Tinti requer o servidor local; o GitHub Pages hospeda somente a versão estática.");
+  if (tintiButton) {
+    tintiButton.disabled = true;
+    setTintiStatus("A consulta automática do Tinti requer o servidor local; o GitHub Pages hospeda somente a versão estática.");
+  }
 }
