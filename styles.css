@@ -226,6 +226,8 @@ td .row-total { font-weight: 700; color: var(--green); }
 .store-status { margin: 12px 0 0; color: #8a948b; font-size: 10px; }
 .store-status.error { color: var(--red); }
 .store-results { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+.lowest-price { color: #12634c; font-weight: 800; }
+.lowest-tag { display: block; color: #12634c; font-size: 8px; font-weight: 800; text-transform: uppercase; }
 .store-card { padding: 15px; border: 1px solid var(--line); border-radius: 11px; background: var(--white); }
 .store-card h3 { margin: 0 0 4px; font-size: 13px; }
 .store-card p { margin: 0 0 10px; color: #7d887f; font-size: 10px; }

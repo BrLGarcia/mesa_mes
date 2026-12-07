@@ -704,6 +704,7 @@ function isCloudConfigured() {
 
 function setCloudStatus(message, isError = false) {
   const status = document.querySelector("#cloud-status");
+  if (!status) return;
   status.textContent = message;
   status.classList.toggle("error", isError);
 }
@@ -711,6 +712,7 @@ function setCloudStatus(message, isError = false) {
 function updateCloudControls() {
   const configured = Boolean(cloudClient);
   const loggedIn = Boolean(cloudSession);
+  if (!document.querySelector("#cloud-email")) return;
   document.querySelector("#cloud-email").disabled = loggedIn;
   document.querySelector("#cloud-password").disabled = loggedIn;
   document.querySelector("#cloud-login").hidden = loggedIn || !configured;
@@ -1014,6 +1016,13 @@ function renderShoppingList() {
 }
 
 function priceMatrixColumns() {
+  if (searchedStores.length) {
+    return searchedStores.map((store) => {
+      const label = store.name;
+      const detail = store.city;
+      return { label, detail, aliases: [label, [label, detail].filter(Boolean).join(" · ")] };
+    });
+  }
   const columns = [];
   const existing = new Set();
   INITIAL_ITEMS.forEach((item) => {
@@ -1080,9 +1089,20 @@ function renderPriceMatrix() {
       const cell = document.createElement("td");
       const offer = quoteForStore(item, column);
       if (offer) {
+        const lowestOffer = columns
+          .map((candidateColumn) => quoteForStore(item, candidateColumn))
+          .filter((candidate) => candidate && !isExpiredOffer(candidate))
+          .sort((a, b) => readMoney(a.price) - readMoney(b.price))[0];
         const price = document.createElement("span");
         price.textContent = `${formatCurrency(readMoney(offer.price))} / ${priceUnitForOffer(offer, item)}`;
         if (isExpiredOffer(offer)) price.className = "expired-price";
+        if (lowestOffer && lowestOffer.id === offer.id) {
+          price.className = "lowest-price";
+          const lowest = document.createElement("small");
+          lowest.textContent = "Menor preço";
+          lowest.className = "lowest-tag";
+          cell.append(lowest);
+        }
         cell.append(price);
         const quoteDate = document.createElement("small");
         quoteDate.textContent = isExpiredOffer(offer)
@@ -1717,6 +1737,7 @@ function confirmTintiCandidate(flyer, candidate, itemId, button) {
 
 async function searchTintiPrices() {
   const button = document.querySelector("#search-tinti-prices");
+  if (!button) return;
   button.disabled = true;
   tintiFlyers = [];
   renderTintiResults();
@@ -1801,7 +1822,8 @@ async function searchTintiPrices() {
   }
 }
 
-document.querySelector("#search-tinti-prices").addEventListener("click", searchTintiPrices);
+const tintiSearchButton = document.querySelector("#search-tinti-prices");
+if (tintiSearchButton) tintiSearchButton.addEventListener("click", searchTintiPrices);
 
 function openOfferDialog(itemId, store = "", url = "") {
   offerProduct.replaceChildren();
@@ -1903,6 +1925,7 @@ function setStoreStatus(message, isError = false) {
 }
 
 let selectedLocationLabel = "";
+let searchedStores = [];
 
 document.querySelector("#search-location").addEventListener("click", async () => {
   const query = document.querySelector("#location-query").value.trim();
@@ -2089,7 +2112,7 @@ async function fetchNearbyStores(query) {
 
 function renderStores(elements, latitude, longitude, endpoint) {
   const results = document.querySelector("#store-results");
-  results.replaceChildren();
+  if (results) results.replaceChildren();
   const uniqueElements = [...new Map(elements.map((element) => {
     const key = element.id != null
       ? `${element.type || "feature"}:${element.id}`
@@ -2106,81 +2129,22 @@ function renderStores(elements, latitude, longitude, endpoint) {
     .map((store) => ({ ...store, distance: distanceKm(latitude, longitude, store.lat, store.lon) }))
     .sort((a, b) => a.distance - b.distance);
 
+  searchedStores = stores.map((store) => ({
+    name: store.name,
+    city: store.city,
+    latitude: store.lat,
+    longitude: store.lon
+  }));
+  renderPriceMatrix();
+
   if (!stores.length) {
-    setStoreStatus("Nenhum mercado foi encontrado no raio consultado. Os dados do mapa podem estar incompletos.");
+    searchedStores = [];
+    renderPriceMatrix();
+    setStoreStatus("Nenhum estabelecimento foi encontrado no raio consultado. Os dados do mapa podem estar incompletos.");
     return;
   }
-  const fragment = document.createDocumentFragment();
-  stores.forEach((store) => {
-    const card = document.createElement("article");
-    card.className = "store-card";
-    const heading = document.createElement("h3");
-    heading.textContent = store.name;
-    const detail = document.createElement("p");
-    const address = storeAddress(store.tags);
-    detail.textContent = `${store.distance.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} km${address ? ` · ${address}` : store.city ? ` · ${store.city}` : ""}`;
-    const sourceNote = document.createElement("p");
-    sourceNote.textContent = "Canais abaixo são os cadastrados no OpenStreetMap; não confirmam que a loja publique preços.";
-    const links = document.createElement("div");
-    links.className = "store-card-links";
-    const offerLink = document.createElement("a");
-    offerLink.href = storeSearchUrl(`${store.name} ${store.city}`.trim());
-    offerLink.target = "_blank";
-    offerLink.rel = "noopener noreferrer";
-    offerLink.textContent = "Pesquisar preços e ofertas ↗";
-    links.append(offerLink);
-    const channels = [
-      { label: "Instagram informado no OSM ↗", keys: ["contact:instagram", "instagram"], baseUrl: "https://www.instagram.com" },
-      { label: "Facebook informado no OSM ↗", keys: ["contact:facebook", "facebook"], baseUrl: "https://www.facebook.com" }
-    ];
-    const channelUrls = new Set();
-    channels.forEach((channel) => {
-      const url = taggedChannelUrl(store.tags, channel.keys, channel.baseUrl);
-      if (!url || channelUrls.has(url)) return;
-      channelUrls.add(url);
-      const channelLink = document.createElement("a");
-      channelLink.href = url;
-      channelLink.target = "_blank";
-      channelLink.rel = "noopener noreferrer";
-      channelLink.textContent = channel.label;
-      links.append(channelLink);
-    });
-    const mapLink = document.createElement("a");
-    mapLink.href = `https://www.openstreetmap.org/?mlat=${store.lat}&mlon=${store.lon}#map=17/${store.lat}/${store.lon}`;
-    mapLink.target = "_blank";
-    mapLink.rel = "noopener noreferrer";
-    mapLink.textContent = "Ver no mapa ↗";
-    links.append(mapLink);
-    const website = normalizedChannelUrl(store.tags.website || store.tags["contact:website"]);
-    if (website) {
-      try {
-        const url = new URL(website);
-        if (url.protocol === "https:" || url.protocol === "http:") {
-          const websiteLink = document.createElement("a");
-          websiteLink.href = url.href;
-          websiteLink.target = "_blank";
-          websiteLink.rel = "noopener noreferrer";
-          websiteLink.textContent = "Site informado no OSM ↗";
-          links.append(websiteLink);
-        }
-      } catch {
-        // A URL inválida do mapa é ignorada, sem impedir a exibição da loja.
-      }
-    }
-    const recordOffer = document.createElement("button");
-    recordOffer.type = "button";
-    recordOffer.className = "button button-outline store-record-offer";
-    recordOffer.textContent = "Registrar preço desta loja";
-    recordOffer.addEventListener("click", () => {
-      const storeName = [store.name, store.city].filter(Boolean).join(" · ");
-      openOfferDialog("", storeName, website);
-    });
-    card.append(heading, detail, sourceNote, links, recordOffer);
-    fragment.append(card);
-  });
-  results.append(fragment);
   const locationDetail = selectedLocationLabel ? ` perto de ${selectedLocationLabel}` : "";
-  setStoreStatus(`Exibindo ${stores.length} estabelecimento(s)${locationDetail}, retornados por ${endpoint} e ordenados por distância. A cobertura do OpenStreetMap pode ser incompleta; canais e preços precisam de confirmação direta.`);
+  setStoreStatus(`${stores.length} estabelecimento(s) encontrado(s)${locationDetail}. Os valores aparecerão na tabela após serem conferidos em uma fonte verificável.`);
 }
 
 document.querySelector("#search-stores").addEventListener("click", async () => {
@@ -2234,7 +2198,7 @@ async function initializeCloud() {
   await loadCloudOffers();
 }
 
-document.querySelector("#cloud-login-form").addEventListener("submit", async (event) => {
+document.querySelector("#cloud-login-form")?.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!cloudClient) return;
   const button = document.querySelector("#cloud-login");
@@ -2262,7 +2226,7 @@ document.querySelector("#cloud-login-form").addEventListener("submit", async (ev
   }
 });
 
-document.querySelector("#cloud-logout").addEventListener("click", async () => {
+document.querySelector("#cloud-logout")?.addEventListener("click", async () => {
   if (!cloudClient) return;
   try {
     const { error } = await cloudClient.auth.signOut();
@@ -2275,7 +2239,7 @@ document.querySelector("#cloud-logout").addEventListener("click", async () => {
   }
 });
 
-document.querySelector("#cloud-refresh").addEventListener("click", async () => {
+document.querySelector("#cloud-refresh")?.addEventListener("click", async () => {
   try {
     await loadCloudOffers();
   } catch (error) {
@@ -2283,7 +2247,7 @@ document.querySelector("#cloud-refresh").addEventListener("click", async () => {
   }
 });
 
-document.querySelector("#cloud-sync-local").addEventListener("click", () => {
+document.querySelector("#cloud-sync-local")?.addEventListener("click", () => {
   void publishLocalOffersToCloud().catch((error) => {
     setCloudStatus(`Não foi possível publicar as ofertas: ${error.message}`, true);
   });
@@ -2298,9 +2262,10 @@ void initializeCloud().catch((error) => {
   setCloudStatus(`Falha ao conectar ao banco compartilhado: ${error.message}`, true);
 });
 if (location.hostname === "127.0.0.1" || location.hostname === "localhost") {
-  searchTintiPrices();
+  const tintiSearchButton = document.querySelector("#search-tinti-prices");
+  if (tintiSearchButton) searchTintiPrices();
 } else {
   const tintiButton = document.querySelector("#search-tinti-prices");
-  tintiButton.disabled = true;
+  if (tintiButton) tintiButton.disabled = true;
   setTintiStatus("A consulta automática do Tinti requer o servidor local; o GitHub Pages hospeda somente a versão estática.");
 }

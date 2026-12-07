@@ -159,52 +159,8 @@
         </table>
       </div>
       <p class="table-footnote">A lista inclui os 13 produtos da cesta básica do DIEESE para São Paulo, com quantidades mensais de referência por trabalhador ajustadas pela equivalência familiar do aplicativo. Os itens herdados de alimentação, higiene e limpeza aparecem como complementos e não fazem parte da composição oficial. Ajuste quantidades conforme hábitos e necessidades. Uma cotação só é vigente nos sete dias corridos desde a conferência, limitada também por uma validade da fonte mais curta; as antigas permanecem no histórico. Preços em unidade incompatível não geram total estimado.</p>
-      <section class="price-source panel" aria-labelledby="sources-heading">
-        <div class="price-source-heading">
-          <div>
-            <h3 id="sources-heading">Central de ofertas</h3>
-            <p>Registre preços de sites, e-commerce, encartes, redes sociais, e-mail e WhatsApp. Cotações verificadas nos últimos sete dias entram no planejamento; as anteriores ficam no histórico. A integração automática atual lê encartes públicos compatíveis e exige revisão antes de salvar.</p>
-          </div>
-          <button class="button button-green" id="search-tinti-prices" type="button">Consultar encartes integrados</button>
-        </div>
-        <p class="store-status" id="tinti-status" role="status">Integração automática atual: encartes públicos do Tinti. Outras fontes podem ser registradas após conferência.</p>
-        <div id="tinti-flyers" class="tinti-flyers" aria-live="polite"></div>
-        <div id="tinti-candidates" class="tinti-candidates" aria-live="polite"></div>
-        <details class="tinti-source-rules">
-          <summary>Canais, proveniência e coleta</summary>
-          <ul class="source-list">
-            <li><strong>Sites, catálogos, e-commerce e encartes</strong><span>Usar a página original; preservar unidade, data, validade e link. Encartes integrados passam por revisão antes de virar cotação.</span></li>
-            <li><strong>Redes sociais públicas</strong><span>Registrar somente publicações com data verificável dentro da janela de sete dias. Automação depende de feed ou API autorizada; caso contrário, conferir manualmente.</span></li>
-            <li><strong>E-mail marketing e WhatsApp</strong><span>O app não lê caixa de entrada nem grupos. A pessoa pode registrar uma oferta que recebeu e tem autorização para compartilhar; guarde apenas dados necessários à cotação e a origem, não conteúdo privado.</span></li>
-            <li><strong>Busca geral na internet</strong><span>Serve para descobrir possíveis ofertas. Confirme o preço na página original da loja antes de registrar; snippet de buscador não é prova.</span></li>
-          </ul>
-        </details>
-        <p class="fine-print">Preços reconhecidos por OCR são apenas candidatos até a confirmação. O processamento ocorre no navegador e a aplicação não envia perfil familiar aos estabelecimentos nem aos serviços de OCR.</p>
-      </section>
-      <section class="cloud-panel panel" aria-labelledby="cloud-heading">
-        <div class="price-source-heading">
-          <div>
-            <h3 id="cloud-heading">Banco compartilhado de ofertas</h3>
-            <p>Qualquer visitante pode consultar os preços públicos. Somente a conta administradora autorizada pode publicar registros. O banco não recebe idades, renda, benefícios, perfil familiar ou localização.</p>
-          </div>
-        </div>
-        <p id="cloud-status" class="store-status" role="status">Conectando ao banco compartilhado…</p>
-        <form id="cloud-login-form" class="cloud-login-form">
-          <label class="field-label" for="cloud-email">E-mail do administrador</label>
-          <input id="cloud-email" class="dialog-text-input" type="email" autocomplete="username" required>
-          <label class="field-label" for="cloud-password">Senha</label>
-          <input id="cloud-password" class="dialog-text-input" type="password" autocomplete="current-password" required>
-          <div class="cloud-actions">
-            <button id="cloud-login" class="button button-dark" type="submit">Entrar para publicar</button>
-            <button id="cloud-logout" class="button button-outline" type="button" hidden>Sair</button>
-            <button id="cloud-refresh" class="button button-outline" type="button" disabled>Atualizar preços</button>
-            <button id="cloud-sync-local" class="button button-green" type="button" disabled>Publicar ofertas deste aparelho</button>
-          </div>
-        </form>
-        <p class="fine-print">A senha é enviada diretamente à autenticação do Supabase e não é salva pelo Mesa &amp; Mês. O perfil familiar permanece no navegador. “Apagar meus dados” também não remove preços públicos do banco.</p>
-      </section>
       <div class="comparison-heading">
-        <div><h3>Comparativo por estabelecimento</h3><p>Todos os itens sugeridos continuam na tabela. Célula vazia significa que ainda não foi localizado um preço confirmado para aquele estabelecimento.</p></div>
+        <div><h3>Resultado da consulta</h3><p>A tabela mostra o menor preço vigente e as opções encontradas nos estabelecimentos desta região. Sem cotação confirmada, a célula fica vazia.</p></div>
       </div>
       <div class="table-wrap">
         <table class="price-matrix">
@@ -212,8 +168,7 @@
           <tbody id="price-matrix-body"></tbody>
         </table>
       </div>
-      <p class="table-footnote">A tabela mostra a cotação mais recente por item e estabelecimento. Preços de encartes vencidos e snapshots online após sua validade aparecem marcados como históricos e não entram no orçamento vigente. Os estabelecimentos sem preço publicado ou confirmado permanecem com o valor em branco; não há estimativas de preço. Quando a unidade do preço da fonte difere da referência mensal, a cotação exibe sua unidade original e não gera total estimado.</p>
-      <div id="offer-comparison" class="offer-comparison" aria-live="polite"></div>
+      <p class="table-footnote">A busca considera estabelecimentos dentro da localização e do raio informados. Cada preço precisa ter produto, unidade, data e fonte verificáveis. Cotações fora dos últimos sete dias ou vencidas permanecem apenas no histórico.</p>
       <div class="budget-callout" id="budget-callout" aria-live="polite"></div>
     </section>
 
