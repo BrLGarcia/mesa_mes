@@ -2020,23 +2020,66 @@ function taggedChannelUrl(tags, keys, baseUrl = "") {
   return normalizedChannelUrl(value, baseUrl);
 }
 
+function parseOverpassResponse(text) {
+  const trimmed = text.trim();
+  if (!trimmed) throw new Error("A resposta do mapa veio vazia.");
+  if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+    const data = JSON.parse(trimmed);
+    if (!Array.isArray(data.elements)) throw new Error("A resposta JSON do mapa não contém estabelecimentos.");
+    return data;
+  }
+  if (!/<osm\b/i.test(trimmed)) {
+    throw new Error("O servidor respondeu com HTML ou XML não esperado.");
+  }
+  const document = new DOMParser().parseFromString(trimmed, "application/xml");
+  if (document.querySelector("parsererror")) throw new Error("Não foi possível interpretar a resposta XML do mapa.");
+  const elements = [...document.querySelectorAll("node, way, relation")].map((element) => {
+    const type = element.tagName.toLowerCase();
+    const center = type === "node"
+      ? { lat: Number(element.getAttribute("lat")), lon: Number(element.getAttribute("lon")) }
+      : null;
+    const tags = {};
+    element.querySelectorAll("tag").forEach((tag) => {
+      tags[tag.getAttribute("k")] = tag.getAttribute("v") || "";
+    });
+    const result = { type, id: Number(element.getAttribute("id")), tags };
+    if (center) Object.assign(result, center);
+    if (type !== "node") {
+      result.center = {
+        lat: Number(element.querySelector("center")?.getAttribute("lat") || 0),
+        lon: Number(element.querySelector("center")?.getAttribute("lon") || 0)
+      };
+    }
+    return result;
+  });
+  return { elements };
+}
+
 async function fetchNearbyStores(query) {
   let lastError = null;
-  for (const endpoint of OVERPASS_ENDPOINTS) {
+  const endpoints = location.hostname === "127.0.0.1" || location.hostname === "localhost"
+    ? ["/api/overpass", ...OVERPASS_ENDPOINTS]
+    : [...OVERPASS_ENDPOINTS];
+  for (const endpoint of endpoints) {
     try {
+      const isLocalProxy = endpoint === "/api/overpass";
       const response = await fetch(endpoint, {
         method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
-        body: `data=${encodeURIComponent(query)}`,
+        headers: isLocalProxy
+          ? { "Content-Type": "application/json", Accept: "application/json, application/xml" }
+          : { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8", Accept: "application/json, application/xml" },
+        body: isLocalProxy
+          ? JSON.stringify({ query })
+          : `data=${encodeURIComponent(query)}`,
         signal: AbortSignal.timeout(18000)
       });
       if (!response.ok) {
         lastError = new Error(`${new URL(endpoint).hostname} respondeu ${response.status}.`);
         continue;
       }
-      const data = await response.json();
-      if (!Array.isArray(data.elements)) throw new Error("A resposta do mapa veio em um formato inesperado.");
-      return { data, endpoint: new URL(endpoint).hostname };
+      const text = await response.text();
+      const data = parseOverpassResponse(text);
+      return { data, endpoint: isLocalProxy ? "proxy local do Overpass" : new URL(endpoint).hostname };
     } catch (error) {
       lastError = error;
     }
@@ -2160,8 +2203,8 @@ document.querySelector("#search-stores").addEventListener("click", async () => {
   } catch (error) {
     console.error("Falha na consulta ao OpenStreetMap.", error);
     const message = error.name === "TimeoutError"
-      ? "As consultas ao mapa excederam o tempo limite. A lista inicial continua disponível; tente novamente mais tarde."
-      : `Nenhuma instância gratuita do mapa respondeu: ${error.message || "erro de rede"}. A lista inicial continua disponível.`;
+      ? "As consultas ao mapa excederam o tempo limite. Tente novamente em outro momento ou use coordenadas próximas."
+      : "O serviço de estabelecimentos está indisponível neste momento. Tente novamente mais tarde ou use outra localização.";
     setStoreStatus(message, true);
   } finally {
     button.disabled = false;

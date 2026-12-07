@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="styles.css">
   <script src="supabase-config.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-  <script src="app.js?v=20261130-geocoder" defer></script>
+  <script src="app.js?v=20261207-location-overpass-2" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -18,6 +18,7 @@
       <span>Mesa <b>&</b> Mês</span>
     </a>
     <nav aria-label="Navegação principal">
+      <a href="#localizacao">Sua localização</a>
       <a href="#familia">Sua família</a>
       <a href="#planejamento">Planejamento</a>
       <a href="#lojas">Lojas próximas</a>
@@ -31,7 +32,7 @@
         <p class="eyebrow"><span class="status-dot"></span> SEU PLANEJAMENTO, COM PRIVACIDADE</p>
         <h1>Mais clareza no carrinho.<br><span>Mais tranquilidade no mês.</span></h1>
         <p class="hero-description">Um ponto de partida simples para planejar a alimentação da casa, aproveitar os benefícios e comparar ofertas perto de você.</p>
-        <a class="button button-light" href="#familia">Montar meu planejamento <span aria-hidden="true">↓</span></a>
+        <a class="button button-light" href="#localizacao">Informar minha localização <span aria-hidden="true">↓</span></a>
       </div>
       <div class="hero-note">
         <span class="note-icon" aria-hidden="true">✳</span>
@@ -44,6 +45,32 @@
     <section class="privacy-strip" aria-label="Privacidade">
       <span aria-hidden="true">⌂</span>
       <p><strong>Perfil familiar, renda e benefícios ficam neste aparelho.</strong> Preços e ofertas são públicos e podem ser compartilhados no banco do aplicativo. A busca de lojas consulta o OpenStreetMap apenas quando você solicitar; sua localização não é salva.</p>
+    </section>
+
+    <section class="section location-section" id="localizacao">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">00 — ONDE VOCÊ COMPRA</p>
+          <h2>Defina sua região primeiro</h2>
+        </div>
+        <p class="section-hint">A localização limita a busca de estabelecimentos e preços ao raio escolhido.</p>
+      </div>
+      <div class="store-search location-first-panel">
+        <div class="location-controls">
+          <button class="button button-green" id="locate-me" type="button">⌖ Usar minha localização</button>
+          <div class="location-query">
+            <label class="field-label" for="location-query">Município ou endereço</label>
+            <div class="location-query-controls">
+              <input id="location-query" class="dialog-text-input" type="search" placeholder="Ex.: São José do Rio Pardo, SP" autocomplete="off">
+              <button class="button button-outline" id="search-location" type="button">Localizar</button>
+            </div>
+          </div>
+          <div class="coordinate-input"><label for="latitude">Latitude</label><input id="latitude" inputmode="decimal" type="text" placeholder="-21,7119"></div>
+          <div class="coordinate-input"><label for="longitude">Longitude</label><input id="longitude" inputmode="decimal" type="text" placeholder="-46,8284"></div>
+          <label class="radius-control" for="radius"><span>Raio</span><select id="radius"><option value="5">5 km</option><option value="10">10 km</option><option value="20">20 km</option><option value="40" selected>40 km</option></select></label>
+        </div>
+        <p class="store-status" id="store-status" role="status">Informe município/endereço, use sua localização ou digite coordenadas. Depois, procure estabelecimentos na seção Lojas próximas.</p>
+      </div>
     </section>
 
     <section class="section" id="familia">
@@ -203,21 +230,9 @@
           <span class="panel-icon" aria-hidden="true">⌖</span>
           <div><h3>Buscar estabelecimentos próximos</h3><p>A busca consulta estabelecimentos alimentares do OpenStreetMap no raio selecionado. Sites e redes sociais cadastrados no mapa são pistas para pesquisa; só catálogos e encartes verificados fornecem preços ao comparativo.</p></div>
         </div>
-        <div class="location-controls">
-          <button class="button button-green" id="locate-me" type="button">⌖ Usar minha localização</button>
-          <div class="location-query">
-            <label class="field-label" for="location-query">Município ou endereço</label>
-            <div class="location-query-controls">
-              <input id="location-query" class="dialog-text-input" type="search" placeholder="Ex.: Poços de Caldas, MG" autocomplete="off">
-              <button class="button button-outline" id="search-location" type="button">Localizar</button>
-            </div>
-          </div>
-          <div class="coordinate-input"><label for="latitude">Latitude</label><input id="latitude" inputmode="decimal" type="text" placeholder="-21,7119"></div>
-          <div class="coordinate-input"><label for="longitude">Longitude</label><input id="longitude" inputmode="decimal" type="text" placeholder="-46,8284"></div>
-          <label class="radius-control" for="radius"><span>Raio</span><select id="radius"><option value="5">5 km</option><option value="10">10 km</option><option value="20">20 km</option><option value="40" selected>40 km</option></select></label>
-          <button class="button button-dark" id="search-stores" type="button">Buscar lojas</button>
+        <div class="location-search-action">
+          <button class="button button-dark" id="search-stores" type="button">Buscar lojas nesta região</button>
         </div>
-        <p class="store-status" id="store-status" role="status">Informe um município/endereço, use sua localização ou digite as coordenadas; depois escolha o raio e busque lojas.</p>
       </div>
       <div id="store-results" class="store-results" aria-live="polite"></div>
       <div class="search-tip"><span aria-hidden="true">✳</span><p><strong>Dica para comparar com segurança:</strong> confirme preço, unidade (kg, litro ou embalagem), validade e disponibilidade diretamente na fonte. Redes sociais e encartes podem mudar sem aviso. Os links de pesquisa ajudam a localizar ofertas, mas não confirmam resultados nem preenchem preços automaticamente.</p></div>

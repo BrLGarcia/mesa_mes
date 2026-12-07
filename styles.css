@@ -209,6 +209,9 @@ td .row-total { font-weight: 700; color: var(--green); }
 .location-query { display: grid; gap: 5px; max-width: 620px; margin-top: 16px; }
 .location-query-controls { display: flex; gap: 8px; align-items: center; }
 .location-query-controls .dialog-text-input { flex: 1; min-width: 0; }
+.location-section { margin-bottom: 20px; }
+.location-first-panel { margin-top: 0; }
+.location-search-action { margin-top: 12px; }
 .map-reference-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin: 28px 0 0; }
 .map-reference-heading .eyebrow { margin-bottom: 6px; }
 .map-reference-heading h3 { margin: 0 0 5px; font-size: 16px; }
@@ -290,6 +293,9 @@ dialog::backdrop { background: #16271fc2; }
   .store-search { padding: 15px; }
   .map-reference-heading { align-items: flex-start; flex-direction: column; }
   .location-query { max-width: none; }
+  .location-first-panel { padding: 15px; }
+  .location-search-action { width: 100%; }
+  .location-search-action .button { width: 100%; }
   .location-controls { align-items: stretch; }
   .location-controls > .button { flex: 1 1 42%; }
   .coordinate-input { flex: 1 1 30%; }
@@ -316,6 +322,10 @@ dialog::backdrop { background: #16271fc2; }
   .benefit-grid { gap: 8px; }
   .list-heading { flex-direction: column; }
   .store-results { grid-template-columns: 1fr; }
+  .location-section { margin-bottom: 0; }
+  .location-first-panel { padding: 14px; }
+  .location-search-action { margin-top: 8px; width: 100%; }
+  .location-search-action .button { width: 100%; }
   .dialog-actions .button { flex: 1 1 100%; }
 }
 

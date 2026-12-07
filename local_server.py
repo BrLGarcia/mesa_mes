@@ -16,6 +16,11 @@ ROOT_DIR = Path(__file__).resolve().parent
 HOST = "127.0.0.1"
 PORT = 8765
 TINTI_BASE_URL = "https://www.tintisuperatacado.com.br"
+OVERPASS_ENDPOINTS = [
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+]
 IMAGE_NAME_PATTERN = re.compile(
     r"WhatsApp Image \d{4}-\d{2}-\d{2} at \d{2}\.\d{2}\.\d{2}\.jpeg"
 )
@@ -45,6 +50,13 @@ class MesaMesHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT_DIR), **kwargs)
 
+    def do_POST(self):
+        path = urlsplit(self.path).path
+        if path == "/api/overpass":
+            self.send_overpass_query()
+            return
+        self.send_json(404, {"error": "Endpoint não encontrado."})
+
     def do_GET(self):
         path = urlsplit(self.path).path
         if path == "/api/tinti/offers":
@@ -63,6 +75,55 @@ class MesaMesHandler(SimpleHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(body)
+
+    def send_overpass_query(self):
+        try:
+            content_length = int(self.headers.get("Content-Length", "0"))
+            if content_length > 512 * 1024:
+                raise ValueError("Consulta Overpass excedeu o limite permitido.")
+            payload = json.loads(self.rfile.read(content_length).decode("utf-8"))
+            query = payload.get("query") if isinstance(payload, dict) else None
+            if not isinstance(query, str) or len(query.strip()) < 20:
+                raise ValueError("Consulta Overpass inválida.")
+        except (json.JSONDecodeError, UnicodeDecodeError, ValueError) as error:
+            self.send_json(400, {"error": str(error)})
+            return
+
+        last_error = None
+        for endpoint in OVERPASS_ENDPOINTS:
+            try:
+                request = Request(
+                    endpoint,
+                    data=f"data={quote(query, safe='')}".encode("ascii", "strict"),
+                    headers={
+                        "User-Agent": "MesaMesLocal/1.0",
+                        "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+                        "Accept": "application/json, application/xml",
+                    },
+                    method="POST",
+                )
+                with urlopen(request, timeout=20) as response:
+                    content_type = response.headers.get_content_type()
+                    body = response.read(MAX_RESPONSE_BYTES + 1)
+                if len(body) > MAX_RESPONSE_BYTES:
+                    raise ValueError("A resposta do Overpass excedeu o limite permitido.")
+                body_text = body.decode("utf-8", "replace").strip()
+                body_lower = body_text.lower()
+                if body_text.startswith("<html") or body_text.startswith("<!DOCTYPE html") or "<html" in body_lower or "runtime error" in body_lower:
+                    raise ValueError("O Overpass respondeu com uma página de erro.")
+                if not (body_text.startswith("{") or body_text.startswith("<osm") or body_text.startswith("<?xml")):
+                    raise ValueError("O Overpass respondeu com formato inesperado.")
+                self.send_response(200)
+                self.send_header("Content-Type", f"{content_type}; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            except (HTTPError, URLError, TimeoutError, UnicodeEncodeError, ValueError) as error:
+                last_error = error
+                time.sleep(0.25)
+        self.send_json(502, {"error": f"Nenhuma instância do Overpass respondeu: {last_error}"})
 
     def send_tinti_offers(self):
         try:
